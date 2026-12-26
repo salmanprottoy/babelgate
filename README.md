@@ -40,6 +40,10 @@ make fertility-audit
 
 Optional extras (`hf` for `transformers`/`tokenizers`, `train` for `torch`/`trl`/`peft`/`datasets`/`mlflow`) are declared in `pyproject.toml` and are not required for M0 CPU verification.
 
+### GPU Execution (M2–M5)
+
+Milestones M0–M1 run locally on CPU (€0). GPU milestones M2–M5 (`Qwen3-8B` QLoRA SFT/DPO, `vLLM`, `lm-eval[vllm]`, and `GuideLLM` sweeps) can run on **Google Colab Pro** (L4 24GB / A100 runtimes, drawing from monthly compute units) or any single 16GB–24GB+ CUDA GPU. Keep `HF_TOKEN` out of notebooks and commits (use Colab Secrets / environment variables), and archive only verified JSON artifacts under `artifacts/`—never commit weights or raw checkpoints.
+
 ---
 
 ## Architecture & Gate 0–3 Pipeline
@@ -122,8 +126,8 @@ No GPU runs have been executed in this repository yet. All tables below remain p
 
 | Model Tokenizer | `en` tok/word | `fi` tok/word | `bn` tok/word | `bn`/`en` ratio |
 | --- | --- | --- | --- | --- |
-| `Qwen/Qwen3-8B` | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution |
-| `google/gemma-3-4b-it` | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution |
+| `Qwen/Qwen3-8B` | Pending real-tokenizer run (HF Hub, CPU) | Pending real-tokenizer run (HF Hub, CPU) | Pending real-tokenizer run (HF Hub, CPU) | Pending real-tokenizer run (HF Hub, CPU) |
+| `google/gemma-3-4b-it` | Pending real-tokenizer run (HF Hub, CPU) | Pending real-tokenizer run (HF Hub, CPU) | Pending real-tokenizer run (HF Hub, CPU) | Pending real-tokenizer run (HF Hub, CPU) |
 
 ### Matched Quality (`Base` vs `SFT` vs `SFT+DPO`, `lm-eval[vllm]`)
 

@@ -7,7 +7,7 @@ Thank you for contributing to **BabelGate**. Every change should preserve our co
 - **Python:** 3.12 (`uv` manages the pinned toolchain; do not use system Python 3.15)
 - **Package manager:** [`uv`](https://docs.astral.sh/uv/)
 - **Shell:** POSIX `sh` (used by `.githooks/commit-msg`)
-- **Hardware:** Milestone M0 runs entirely on CPU at zero cost; GPU milestones (M2–M5) require CUDA-capable GPUs for `vLLM`, `lm-evaluation-harness`, and `GuideLLM`
+- **Hardware:** Milestone M0 runs entirely on CPU at zero cost; M1 real tokenizer fertility runs on CPU with Hugging Face Hub access; GPU milestones (M2–M5) can run on **Google Colab Pro** (L4 24GB / A100 runtimes) or any CUDA-capable GPU (16GB–24GB+) for `vLLM`, `lm-evaluation-harness`, and `GuideLLM`
 
 ## Local Setup
 

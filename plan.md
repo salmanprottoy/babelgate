@@ -122,7 +122,7 @@ sequenceDiagram
 |---|---|---|---|
 | **Training Framework** | PyTorch 2.5+, `Unsloth`, `TRL`, `PEFT`, `bitsandbytes` | Memory-efficient QLoRA/DPO with implicit reference model handling | Author & unit-test data prep, `-100` label masking, and decontam on Mac CPU/MPS (€0) |
 | **Experiment Tracking** | MLflow | Tracks frozen comparator hash, hyperparameters, DPO margins, and JSON artifacts | Local MLflow UI (`mlflow ui`) in venv/Docker |
-| **Inference Engine** | `vLLM` (CUDA OpenAI-compatible server) | PagedAttention, continuous batching, `--enable-lora`, Prometheus `/metrics` | Mock OpenAI server for CI; execute real GPU sweeps on spot L4/A100 (`~€5–€15` total) |
+| **Inference Engine** | `vLLM` (CUDA OpenAI-compatible server) | PagedAttention, continuous batching, `--enable-lora`, Prometheus `/metrics` | Mock OpenAI server for CI; execute real GPU sweeps on Google Colab Pro (L4/A100) or spot L4/A100 (`~€5–€15` total) |
 | **Accuracy Eval** | `lm-evaluation-harness` (`lm-eval[vllm]`) | Standardized `Belebele`, `Global-MMLU`, `BnMMLU`, `FLORES+` tasks | Verified locally against mock/Ollama OpenAI endpoint prior to GPU runs |
 | **Load Benchmark** | `guidellm` (`guidellm[recommended]`) | Built for vLLM concurrency profiling (TTFT, ITL, throughput, saturation knee) | Verified locally with short dry sweeps |
 | **Orchestration** | Docker + Kubernetes Helm Chart (`infra/helm/babelgate-vllm/`) | GPU scheduling (`nvidia.com/gpu`), probes, HPA, and Prometheus `ServiceMonitor` | Manifests verified offline via `helm lint` and `kubeconform` |

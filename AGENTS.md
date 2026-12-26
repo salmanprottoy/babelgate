@@ -34,6 +34,7 @@ src/babelgate/
 - **Decontamination:** Remove exact-hash and 13-gram overlaps between train splits and held-out evaluation splits (`contaminated_rows == 0`).
 - **Security defaults:** Use `yaml.safe_load` only, never use `pickle`, and default `trust_remote_code=False` when loading models or tokenizers.
 - **Honest evidence:** Never fabricate GPU benchmark numbers, accuracy gains, or latency curves. Clearly label offline fixture outputs as offline fixtures and archive real run artifacts under `artifacts/gate_records/` and `artifacts/benchmarks/`.
+- **GPU execution target:** Google Colab Pro (L4/A100 runtimes) is an approved GPU target for M2–M5. Keep `HF_TOKEN` out of notebooks and commits (use Colab Secrets / environment variables), and archive only verified JSON artifacts under `artifacts/`.
 
 ## Verification Commands
 
