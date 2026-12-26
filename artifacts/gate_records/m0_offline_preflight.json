@@ -1,0 +1,94 @@
+{
+  "gate": "preflight",
+  "contract_version": "1.0",
+  "base_model_repo_id": "Qwen/Qwen3-8B",
+  "revisions_pinned": false,
+  "tokenizer_name": "offline:english_centric",
+  "sft_label_mask_audit": {
+    "example_count": 3,
+    "total_prompt_tokens": 220,
+    "masked_prompt_tokens": 220,
+    "prompt_mask_fraction": 1.0,
+    "total_completion_tokens": 85,
+    "supervised_completion_tokens": 85,
+    "violations": [],
+    "status": "PASS"
+  },
+  "dpo_preflight": {
+    "pair_count": 3,
+    "collapsed_pair_count": 0,
+    "collapsed_pair_fraction": 0.0,
+    "collapsed_pair_ids": [],
+    "max_length": 2048,
+    "max_prompt_length": 1024,
+    "max_completion_length": 1024,
+    "status": "PASS"
+  },
+  "decontamination": {
+    "ngram_size": 13,
+    "total_train_rows": 6,
+    "retained_rows": 6,
+    "contaminated_rows": 0,
+    "exact_match_count": 0,
+    "ngram_match_count": 0,
+    "eval_splits_indexed": {
+      "belebele_eng_Latn": 1,
+      "belebele_fin_Latn": 1,
+      "belebele_ben_Beng": 1
+    },
+    "matches": [],
+    "status": "PASS"
+  },
+  "fertility": {
+    "tokenizer_name": "offline:english_centric",
+    "max_seq_len": 2048,
+    "blowup_threshold_ratio": 3.0,
+    "languages": {
+      "en": {
+        "language": "en",
+        "sample_count": 4,
+        "total_words": 47,
+        "total_tokens": 63,
+        "tokens_per_word": 1.3404,
+        "p50_tokens": 15.5,
+        "p95_tokens": 16.85,
+        "max_tokens": 17,
+        "truncation_risk_count": 0,
+        "truncation_risk_rate": 0.0,
+        "fertility_ratio_vs_en": 1.0
+      },
+      "fi": {
+        "language": "fi",
+        "sample_count": 4,
+        "total_words": 31,
+        "total_tokens": 85,
+        "tokens_per_word": 2.7419,
+        "p50_tokens": 20.5,
+        "p95_tokens": 24.55,
+        "max_tokens": 25,
+        "truncation_risk_count": 0,
+        "truncation_risk_rate": 0.0,
+        "fertility_ratio_vs_en": 2.0456
+      },
+      "bn": {
+        "language": "bn",
+        "sample_count": 4,
+        "total_words": 42,
+        "total_tokens": 249,
+        "tokens_per_word": 5.9286,
+        "p50_tokens": 62.5,
+        "p95_tokens": 66.55,
+        "max_tokens": 67,
+        "truncation_risk_count": 0,
+        "truncation_risk_rate": 0.0,
+        "fertility_ratio_vs_en": 4.4229
+      }
+    },
+    "blowup_languages": [
+      "bn"
+    ],
+    "status": "WARN"
+  },
+  "blocking_reasons": [],
+  "status": "PASS"
+}
