@@ -1,0 +1,37 @@
+#!/usr/bin/env sh
+set -eu
+
+if [ "$#" -lt 1 ] || [ ! -f "$1" ]; then
+  echo "commit-msg: missing commit message file" >&2
+  exit 1
+fi
+
+msg_file="$1"
+cleaned="$(tr -d '\r' < "$msg_file" | sed '/^[[:space:]]*#/d')"
+
+header="$(printf '%s\n' "$cleaned" | awk 'NF { print; exit }')"
+
+if [ -z "$header" ]; then
+  echo "commit-msg: commit message header cannot be empty" >&2
+  exit 1
+fi
+
+if printf '%s\n' "$cleaned" | grep -Eiq '^[[:space:]]*co-authored-by:'; then
+  echo "commit-msg: Co-Authored-By trailers are not allowed" >&2
+  exit 1
+fi
+
+if printf '%s\n' "$cleaned" | grep -Eiq '(generated with|claude|anthropic|gemini|copilot|cursor|openai|chatgpt)'; then
+  echo "commit-msg: AI attribution terms are not allowed in commit messages" >&2
+  exit 1
+fi
+
+if printf '%s\n' "$header" | grep -Eq '^(Merge|Revert) '; then
+  exit 0
+fi
+
+if ! printf '%s\n' "$header" | grep -Eq '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: .+'; then
+  echo "commit-msg: header must follow Conventional Commits (e.g., feat(scope): summary)" >&2
+  echo "commit-msg: got: $header" >&2
+  exit 1
+fi

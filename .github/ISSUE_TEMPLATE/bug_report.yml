@@ -1,0 +1,44 @@
+name: Bug report
+description: Report a reproducible defect in BabelGate data gating, training, evaluation, or tooling.
+title: "fix: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Concise description of the observed behavior vs expected behavior.
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Pipeline stage / Gate
+      options:
+        - Gate 0 (Preflight / Tokenizer / Decontamination)
+        - Gate 1 (Smoke Run)
+        - Gate 2 (Signal Eval / Language Drift)
+        - Gate 3 (Controlled Release / Hash Manifest)
+        - Serving / Evaluation (vLLM / lm-eval / GuideLLM)
+        - Docs / Tooling
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction steps
+      description: Exact command(s), Python version, and config used (do not include secrets or private prompts).
+      placeholder: |
+        uv run pytest -v
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      placeholder: |
+        OS:
+        Python: 3.12.x
+        Hardware: CPU / GPU model
+    validations:
+      required: false

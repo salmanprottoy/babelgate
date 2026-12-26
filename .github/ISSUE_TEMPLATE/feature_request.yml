@@ -1,0 +1,40 @@
+name: Feature request
+description: Propose a new capability, benchmark integration, or gate check for BabelGate.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem statement
+      description: What gap or risk does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the proposed contract, invariant, or workflow. Include any trade-offs worth capturing as an ADR.
+    validations:
+      required: true
+  - type: dropdown
+    id: milestone
+    attributes:
+      label: Target milestone
+      options:
+        - M0 — Contracts & Preflight Guards
+        - M1 — Dataset Curation
+        - M2 — Base Evaluation Baseline
+        - M3 — SFT & Signal Gate
+        - M4 — DPO & Release Gate
+        - M5 — Serving Matrix & Helm
+        - Post-v0.1.0
+    validations:
+      required: false
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification plan
+      description: How will pass/fail evidence be measured (CPU unit test, offline fixture, or GPU run)?
+    validations:
+      required: true
