@@ -1,0 +1,28 @@
+# Stage 2: DPO alignment configuration for Qwen3-8B (response-preserving truncation).
+comparator_contract: "configs/comparator_contract.yaml"
+
+model:
+  repo_id: "Qwen/Qwen3-8B"
+  enable_thinking: false
+  torch_dtype: "bf16"
+
+dpo:
+  beta: 0.1
+  loss_type: "sigmoid"
+  max_length: 2048
+  max_prompt_length: 1024
+  max_completion_length: 1024
+  truncation_policy: "response_preserving"
+  prompt_trim_side: "left"
+  max_collapsed_pair_fraction: 0.0
+
+training:
+  bf16: true
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 16
+  learning_rate: 5.0e-6
+  lr_scheduler_type: "cosine"
+  warmup_ratio: 0.05
+  num_train_epochs: 1
+  seed: 42
+  smoke_max_steps: 50

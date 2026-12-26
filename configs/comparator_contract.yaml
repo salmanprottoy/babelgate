@@ -1,0 +1,31 @@
+contract_version: "1.0"
+base_model:
+  repo_id: "Qwen/Qwen3-8B"
+  revision_sha: "<PIN_EXACT_HF_COMMIT_SHA>"
+  tokenizer_sha: "<PIN_EXACT_TOKENIZER_SHA>"
+comparator_tokenizer_repo_id: "google/gemma-3-4b-it"
+decoding:
+  temperature: 0.0
+  top_p: 1.0
+  max_tokens: 512
+  seed: 42
+languages:
+  - "en"
+  - "fi"
+  - "bn"
+benchmarks:
+  - "belebele_eng_Latn"
+  - "belebele_fin_Latn"
+  - "belebele_ben_Beng"
+  - "global_mmlu_full_en"
+  - "global_mmlu_full_bn"
+  - "flores_en_fi"
+  - "flores_en_bn"
+sequence_budgets:
+  max_seq_len: 2048
+  max_prompt_length: 1024
+  max_completion_length: 1024
+release_thresholds:
+  max_language_drift_rate: 0.02
+  max_english_regression_pp: -1.0
+  min_target_lang_gain_pp: 2.0
