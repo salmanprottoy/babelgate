@@ -50,7 +50,7 @@ Thank you for contributing to **BabelGate**. Every change should preserve our co
 | **M2** | Base `vLLM` + `lm-eval[vllm]` + `GuideLLM` harness | `notebooks/m2_base_eval.ipynb` / `run_lm_eval.sh` | Code complete (dry-run OK, pending GPU run) |
 | **M3** | Gate 1 smoke (50 steps) + QLoRA SFT + Gate 2A signal | `notebooks/m3_sft_gate1_gate2.ipynb` / `run_sft.py` | Code complete (CPU-tested, pending GPU run) |
 | **M4** | DPO alignment + Gate 3 SHA-256 manifest & header probe | `notebooks/m4_dpo_gate3_release.ipynb` / `run_dpo.py` / `release_gate.py` | Code complete (CPU-tested, pending GPU run) |
-| **M5** | Multi-mode serving matrix + Helm lint / `kubeconform` | Pending | Not yet implemented |
+| **M5** | Multi-mode serving matrix, model card & Helm lint | `make model-card-check` / `make helm-lint` / `notebooks/m5_vllm_serving_pareto.ipynb` | Code/lint/template verified (pending GPU/cluster run) |
 
 ## Gate 0–3 Guardrail Standards
 

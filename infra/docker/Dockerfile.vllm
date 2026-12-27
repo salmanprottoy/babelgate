@@ -1,0 +1,26 @@
+# Pinned official vLLM OpenAI-compatible runtime image (Docker Hub tag verified 2026-12-27).
+FROM vllm/vllm-openai:v0.36.0
+
+LABEL org.opencontainers.image.title="babelgate-vllm" \
+      org.opencontainers.image.description="Evidence-gated multilingual vLLM serving runtime for BabelGate" \
+      org.opencontainers.image.licenses="Apache-2.0"
+
+ENV HF_HOME=/tmp/hf_cache \
+    XDG_CACHE_HOME=/tmp/xdg_cache \
+    TRITON_CACHE_DIR=/tmp/triton_cache \
+    BABELGATE_LOG_RAW_PROMPTS=false
+
+RUN groupadd --gid 10001 babelgate \
+    && useradd --uid 10001 --gid 10001 --create-home --home-dir /home/babelgate --shell /usr/sbin/nologin babelgate \
+    && mkdir -p /tmp/hf_cache /tmp/xdg_cache /tmp/triton_cache \
+    && chown -R 10001:10001 /tmp/hf_cache /tmp/xdg_cache /tmp/triton_cache /home/babelgate
+
+USER 10001:10001
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
+    CMD ["python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+
+# Pass --model, --revision, --dtype, etc. via container args (never pass --trust-remote-code).
+ENTRYPOINT ["vllm", "serve"]

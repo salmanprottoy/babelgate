@@ -395,3 +395,46 @@ def test_run_dpo_validation_and_dry_run_cli(
     )
     assert ok_proc.returncode == 0, ok_proc.stderr
     assert json.loads(ok_proc.stdout)["status"] == "DRY_RUN_OK"
+
+
+def test_pretruncate_dpo_rows_uses_tokenizer_eos_token_id(tmp_path: Path) -> None:
+    from babelgate.data.gate0_preflight import DPOPreferencePair
+    from babelgate.train.run_dpo import _pretruncate_dpo_rows
+
+    class _StubTok:
+        def __init__(self, eos_token_id: object) -> None:
+            self.name_or_path = "stub-tok"
+            self.eos_token_id = eos_token_id
+            self.decoded: list[list[int]] = []
+
+        def encode(self, text: str, *, add_special_tokens: bool = False) -> list[int]:
+            return [10 + idx for idx, _ in enumerate(text.split())]
+
+        def decode(self, ids: list[int], *, skip_special_tokens: bool = False) -> str:
+            self.decoded.append(list(ids))
+            return " ".join(str(i) for i in ids)
+
+    jsonl_path = tmp_path / "dpo.jsonl"
+    jsonl_path.write_text(
+        DPOPreferencePair(
+            pair_id="eos-test",
+            language="en",
+            prompt="Question one",
+            chosen="Good answer here",
+            rejected="Bad reply",
+        ).model_dump_json()
+        + "\n",
+        encoding="utf-8",
+    )
+    dpo_cfg = load_dpo_config(REPO_ROOT / "configs" / "dpo_qwen3_8b.yaml")
+
+    qwen_tok = _StubTok(eos_token_id=151645)
+    rows = _pretruncate_dpo_rows(jsonl_path, qwen_tok, dpo_cfg)
+    assert len(rows) == 1
+    assert rows[0]["chosen"].endswith("151645")
+    assert rows[0]["rejected"].endswith("151645")
+
+    # Missing/bool eos_token_id falls back to 2 safely.
+    fallback_tok = _StubTok(eos_token_id=True)
+    fb_rows = _pretruncate_dpo_rows(jsonl_path, fallback_tok, dpo_cfg)
+    assert fb_rows[0]["chosen"].endswith("2")
