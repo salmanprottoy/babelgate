@@ -35,6 +35,26 @@ def test_repo_model_card_matches_committed_artifacts() -> None:
     assert "1.4097" in rendered
     assert "real_hf_tokenizer" in rendered
     assert "real_hub" in rendered
+    assert "real_gpu" in rendered
+    assert "NVIDIA L4 (23034 MiB)" in rendered
+    assert "407.6300" in rendered
+    assert "0.9450" in rendered
+    assert "0.8450" in rendered
+    assert "0.6950" in rendered
+    # Per-language fertility status flags only bn blowup on Qwen3-8B.
+    assert (
+        "| `Qwen/Qwen3-8B` | `b968826d9c46` | `aeb13307a71a` | `en` "
+        "| 1.2309 | 1.0 | 100.0 | 175.15 | 201 | `PASS` |" in rendered
+    )
+    assert (
+        "| `Qwen/Qwen3-8B` | `b968826d9c46` | `aeb13307a71a` | `fi` "
+        "| 3.4567 | 2.8083 | 212.0 | 379.0 | 415 | `PASS` |" in rendered
+    )
+    assert (
+        "| `Qwen/Qwen3-8B` | `b968826d9c46` | `aeb13307a71a` | `bn` "
+        "| 7.2807 | 5.9149 | 475.0 | 749.1 | 968 | `WARN` |" in rendered
+    )
+    # Unrun full Global-MMLU suites remain honestly labeled Pending GPU execution.
     assert PENDING_GPU in rendered
     assert "deferred_benchmarks" not in rendered  # formatted as Deferred benchmarks
     assert "Deferred benchmarks" in rendered
@@ -149,6 +169,45 @@ def test_render_model_card_incorporates_optional_gpu_artifacts(
     assert "245.5000" in rendered
     assert "0.5263" in rendered
     assert "offline_fixture" in rendered
+
+
+def test_render_model_card_unset_cost_renders_em_dash(
+    comparator_contract_path: Path,
+    tmp_path: Path,
+) -> None:
+    gates_dir = tmp_path / "gates"
+    bench_dir = tmp_path / "bench"
+    gates_dir.mkdir()
+    bench_dir.mkdir()
+    sweep = GuideLLMSweepResult(
+        evidence_type="real_gpu",
+        serving_mode="fp8",
+        model_name="qwen3-8b",
+        gpu_type="NVIDIA L4 (23034 MiB)",
+        hourly_gpu_cost_usd=None,
+        points=[
+            GuideLLMSweepPoint(
+                concurrency=16,
+                ttft_p50_ms=109.61,
+                ttft_p95_ms=129.63,
+                itl_p95_ms=38.64,
+                throughput_tok_s=407.63,
+                error_rate=0.0,
+            )
+        ],
+        cost_per_1m_tokens_usd=None,
+    )
+    (bench_dir / "serving_fp8.json").write_text(sweep.model_dump_json(), encoding="utf-8")
+
+    rendered = render_model_card(
+        contract_path=comparator_contract_path,
+        gate_records_dir=gates_dir,
+        benchmarks_dir=bench_dir,
+    )
+    assert (
+        "| `fp8` | `NVIDIA L4 (23034 MiB)` | 16 | 129.6300 | 38.6400 | 407.6300 | — |"
+        in rendered
+    )
 
 
 def test_model_card_cli_write_check_and_drift_detection(

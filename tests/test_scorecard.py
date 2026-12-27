@@ -102,3 +102,15 @@ def test_compute_cost_per_1m_tokens_and_sweep_models() -> None:
     )
     assert result.cost_per_1m_tokens_usd == 0.5
     assert result.points[0].concurrency == 16
+
+    unset_cost = GuideLLMSweepResult(
+        evidence_type="real_gpu",
+        serving_mode="fp8",
+        model_name="Qwen/Qwen3-8B",
+        gpu_type="NVIDIA L4 (23034 MiB)",
+        hourly_gpu_cost_usd=None,
+        points=[point],
+        cost_per_1m_tokens_usd=None,
+    )
+    assert unset_cost.hourly_gpu_cost_usd is None
+    assert unset_cost.cost_per_1m_tokens_usd is None

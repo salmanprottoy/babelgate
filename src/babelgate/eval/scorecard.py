@@ -65,9 +65,9 @@ class GuideLLMSweepResult(BaseModel):
     serving_mode: ServingModeMetrics
     model_name: str
     gpu_type: str
-    hourly_gpu_cost_usd: float
+    hourly_gpu_cost_usd: float | None = None
     points: list[GuideLLMSweepPoint]
-    cost_per_1m_tokens_usd: float
+    cost_per_1m_tokens_usd: float | None = None
 
 
 def build_comparator_digest(contract: ComparatorContract) -> ComparatorDigest:
