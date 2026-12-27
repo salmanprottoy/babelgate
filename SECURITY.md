@@ -6,7 +6,7 @@ Only the latest minor release line receives security fixes.
 
 | Version | Supported |
 | --- | --- |
-| `0.1.x` | Yes (current development line, M0 offline preflight complete) |
+| `0.1.x` | Yes (current development line, M0–M1 complete) |
 | `< 0.1.0` | No |
 
 ## Reporting a Vulnerability
@@ -43,12 +43,12 @@ Machine learning pipelines execute untrusted deserialization and remote code pat
 - **No raw prompt logging by default:** `BABELGATE_LOG_RAW_PROMPTS` defaults to `false`. Inference logs should capture operational metadata (request ID, active adapter, token counts, latency, error codes) rather than user payloads.
 - **No secrets or private data in evidence bundles:** Never commit `.env` files, `HF_TOKEN`, `VLLM_API_KEY`, private prompts, or proprietary evaluation examples into `artifacts/gate_records/` or `artifacts/benchmarks/`.
 
-## Known Security Gaps (v0.1.0 / M0)
+## Known Security Gaps (v0.1.0 / M1)
 
-These controls are explicitly **not yet implemented** at Milestone M0 and are tracked for M1–M5:
+These controls are explicitly **not yet implemented** at Milestone M1 and are tracked for M2–M5:
 
-- **Automated CI & SCA/SAST:** No GitHub Actions workflow, `pip-audit` dependency scan, or secret-scanning gate is active yet.
+- **Automated SCA/SAST & secret scanning:** Offline CPU CI (`.github/workflows/preflight-and-ci.yml`) is active, but no `pip-audit` dependency scan, SAST, or secret-scanning gate is configured yet, and workflow actions are currently pinned by major tag (`@v4`, `@v5`) rather than full commit SHA.
 - **Artifact signing:** Gate 3 SHA-256 manifests detect tampering relative to the committed record, but cryptographic signing (e.g., Sigstore/cosign) is not yet configured.
-- **Pinned upstream SHAs:** `configs/comparator_contract.yaml` carries placeholder `<PIN_EXACT_...>` SHAs pending the M2 GPU baseline run.
+- **Local `tokenizer.json` digest verification:** `load_hf_tokenizer_from_json` records `tokenizer.json` SHA-256 digests but does not yet enforce a pinned `tokenizer_json_sha256` check against cached downloads.
 - **Serving & Helm hardening:** The `vLLM` runtime image, API authentication/TLS termination, network policies, and Kubernetes GPU Helm chart security contexts are scheduled for M2–M5.
-- **Release gate runner:** `src/babelgate/train/release_gate.py` (Gate 3 hash manifest writer and load probe) is not yet implemented at M0.
+- **Release gate runner:** `src/babelgate/train/release_gate.py` (Gate 3 hash manifest writer and load probe) is not yet implemented at M1.
