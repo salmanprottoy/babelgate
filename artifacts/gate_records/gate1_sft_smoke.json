@@ -1,0 +1,18 @@
+{
+  "gate": "smoke",
+  "stage": "sft",
+  "evidence_type": "real_gpu",
+  "contract_version": "1.0",
+  "base_revision_sha": "b968826d9c46dd6066d109eabc6255188de91218",
+  "steps_completed": 50,
+  "grad_norm_finite": true,
+  "loss_finite": true,
+  "loss_first": 2.8653,
+  "loss_last": 2.3477,
+  "vram_utilization_pct": 52.44,
+  "peak_vram_gib": 11.55,
+  "adapter_reload_ok": true,
+  "dpo_margin_delta": null,
+  "blocking_reasons": [],
+  "status": "PASS"
+}

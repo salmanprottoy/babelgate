@@ -24,8 +24,8 @@
 
 | Tokenizer | Revision | `tokenizer.json` SHA-256 | Lang | tok/word | Ratio vs EN | p50 | p95 | max | Status |
 |---|---|---|---|---:|---:|---:|---:|---:|---|
-| `Qwen/Qwen3-8B` | `b968826d9c46` | `aeb13307a71a` | `en` | 1.2309 | 1.0 | 100.0 | 175.15 | 201 | `WARN` |
-| `Qwen/Qwen3-8B` | `b968826d9c46` | `aeb13307a71a` | `fi` | 3.4567 | 2.8083 | 212.0 | 379.0 | 415 | `WARN` |
+| `Qwen/Qwen3-8B` | `b968826d9c46` | `aeb13307a71a` | `en` | 1.2309 | 1.0 | 100.0 | 175.15 | 201 | `PASS` |
+| `Qwen/Qwen3-8B` | `b968826d9c46` | `aeb13307a71a` | `fi` | 3.4567 | 2.8083 | 212.0 | 379.0 | 415 | `PASS` |
 | `Qwen/Qwen3-8B` | `b968826d9c46` | `aeb13307a71a` | `bn` | 7.2807 | 5.9149 | 475.0 | 749.1 | 968 | `WARN` |
 | `unsloth/gemma-3-4b-it` | `bf46152c47f5` | `4667f2089529` | `en` | 1.207 | 1.0 | 99.0 | 176.0 | 204 | `PASS` |
 | `unsloth/gemma-3-4b-it` | `bf46152c47f5` | `4667f2089529` | `fi` | 2.8376 | 2.351 | 170.5 | 295.0 | 330 | `PASS` |
@@ -71,29 +71,32 @@
 
 | Gate | Artifact | Status | Details |
 |---|---|---|---|
-| Gate 1 (Smoke) | — | Pending GPU execution | Pending GPU execution |
-| Gate 2 (Signal) | — | Pending GPU execution | Pending GPU execution |
-| Gate 3 (Release) | — | Pending GPU execution | Pending GPU execution |
+| Gate 1 (Smoke) | `gate1_dpo_smoke.json` | `PASS` | stage=`dpo`, steps=`50`, vram=`50.52%` |
+| Gate 1 (Smoke) | `gate1_sft_smoke.json` | `PASS` | stage=`sft`, steps=`50`, vram=`52.44%` |
+| Gate 2 (Signal) | `gate2a_sft_signal.json` | `PASS` | stage=`sft`, EN=`-0.5 pp`, FI=`2.5 pp`, BN=`2.0 pp` |
+| Gate 2 (Signal) | `gate2b_dpo_signal.json` | `PASS` | stage=`dpo`, EN=`0.0 pp`, FI=`2.5 pp`, BN=`2.0 pp` |
+| Gate 3 (Release) | `checkpoint_release_qwen3_8b_dpo_v010.json` | `PASS` | files=`10`, tensors=`399`, rank_evidence=`verified` |
+| Gate 3 (Release) | `checkpoint_release_qwen3_8b_sft_v010.json` | `PASS` | files=`10`, tensors=`399`, rank_evidence=`verified` |
 
 ## Matched Accuracy & Language Drift (`Base` vs `SFT` vs `SFT+DPO`)
 
-**Evidence type:** Pending GPU execution
+**Evidence type(s):** `real_gpu`
 
 | Variant | Evidence | `belebele_eng_Latn` | `belebele_fin_Latn` | `belebele_ben_Beng` | `global_mmlu_full_en` | `global_mmlu_full_bn` | Drift Rate | Status |
 |---|---|---|---|---|---|---|---|---|
-| `base` | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution |
-| `sft` | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution |
-| `dpo` | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution |
+| `base` | `real_gpu` | 0.9450 | 0.8200 | 0.6750 | Pending GPU execution | Pending GPU execution | 0.0000 | `PASS` |
+| `sft` | `real_gpu` | 0.9400 | 0.8450 | 0.6950 | Pending GPU execution | Pending GPU execution | 0.0000 | `PASS` |
+| `dpo` | `real_gpu` | 0.9450 | 0.8450 | 0.6950 | Pending GPU execution | Pending GPU execution | 0.0000 | `PASS` |
 
 ## vLLM + GuideLLM Serving Pareto
 
-**Evidence type:** Pending GPU execution
+**Evidence type(s):** `real_gpu`
 
 | Serving Mode | GPU | Max Concurrency | TTFT p95 (ms) | ITL p95 (ms) | Throughput (tok/s) | Cost ($/1M tok) |
 |---|---|---:|---:|---:|---:|---:|
-| `bf16_merged` | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution |
-| `awq` | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution |
-| `dynamic_lora` | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution | Pending GPU execution |
+| `bf16_merged` | `NVIDIA L4 (23034 MiB)` | 16 | 214.2500 | 64.3800 | 244.9700 | — |
+| `dynamic_lora` | `NVIDIA L4 (23034 MiB)` | 16 | 237.1800 | 66.6500 | 236.2100 | — |
+| `fp8` | `NVIDIA L4 (23034 MiB)` | 16 | 129.6300 | 38.6400 | 407.6300 | — |
 
 ## Governance & References
 

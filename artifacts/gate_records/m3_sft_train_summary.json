@@ -1,0 +1,10 @@
+{
+  "steps_completed": 113,
+  "train_rows": 450,
+  "loss_smoke_first": 2.8653,
+  "loss_smoke_last": 2.3477,
+  "loss_full_last": 0.7436,
+  "all_grads_finite": true,
+  "all_losses_finite": true,
+  "elapsed_s": 291.3
+}

@@ -47,10 +47,10 @@ Thank you for contributing to **BabelGate**. Every change should preserve our co
 | **M0** | Gate 0 offline smoke | `make gate0-smoke` | Active (CPU, offline fixture) |
 | **M0** | Tokenizer fertility offline audit | `make fertility-audit` | Active (CPU, offline fixture) |
 | **M1** | Real dataset curation & decontamination | `make curate-offline` / `curate_datasets --mode hub` | Active (`gate0_report.json` archived) |
-| **M2** | Base `vLLM` + `lm-eval[vllm]` + `GuideLLM` harness | `notebooks/m2_base_eval.ipynb` / `run_lm_eval.sh` | Code complete (dry-run OK, pending GPU run) |
-| **M3** | Gate 1 smoke (50 steps) + QLoRA SFT + Gate 2A signal | `notebooks/m3_sft_gate1_gate2.ipynb` / `run_sft.py` | Code complete (CPU-tested, pending GPU run) |
-| **M4** | DPO alignment + Gate 3 SHA-256 manifest & header probe | `notebooks/m4_dpo_gate3_release.ipynb` / `run_dpo.py` / `release_gate.py` | Code complete (CPU-tested, pending GPU run) |
-| **M5** | Multi-mode serving matrix, model card & Helm lint | `make model-card-check` / `make helm-lint` / `notebooks/m5_vllm_serving_pareto.ipynb` | Code/lint/template verified (pending GPU/cluster run) |
+| **M2** | Base `vLLM` + `lm-eval[vllm]` + drift scorecard | `notebooks/m2_base_eval.ipynb` / `run_lm_eval.sh` | Active (real L4 `belebele` `--limit 200` archived; `Global-MMLU` pending) |
+| **M3** | Gate 1 smoke (50 steps) + QLoRA SFT + Gate 2A signal | `notebooks/m3_sft_gate1_gate2.ipynb` / `run_sft.py` | Active (real L4 `PASS` records archived) |
+| **M4** | DPO alignment + Gate 2B signal + Gate 3 SHA-256 manifest | `notebooks/m4_dpo_gate3_release.ipynb` / `run_dpo.py` / `release_gate.py` | Active (real L4 `PASS` records archived) |
+| **M5** | Multi-mode serving matrix, model card & Helm lint | `make model-card-check` / `make helm-lint` / `notebooks/m5_vllm_serving_pareto.ipynb` | Active (real L4 3-mode SSE sweeps archived; Helm undeployed) |
 
 ## Gate 0–3 Guardrail Standards
 

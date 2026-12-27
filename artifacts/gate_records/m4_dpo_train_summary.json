@@ -1,0 +1,11 @@
+{
+  "steps_completed": 75,
+  "train_pairs": 300,
+  "collapsed_pair_fraction": 0.0,
+  "loss_first": 0.6931,
+  "loss_last": 0.6917,
+  "dpo_margin_mean_all": 0.005571,
+  "dpo_margin_mean_last25": 0.004462,
+  "all_grads_finite": true,
+  "all_losses_finite": true
+}

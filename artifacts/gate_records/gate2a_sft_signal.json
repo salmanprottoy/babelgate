@@ -1,0 +1,32 @@
+{
+  "gate": "signal",
+  "stage": "sft",
+  "evidence_type": "real_gpu",
+  "comparator_base": {
+    "contract_version": "1.0",
+    "base_model_repo_id": "Qwen/Qwen3-8B",
+    "base_revision_sha": "b968826d9c46dd6066d109eabc6255188de91218",
+    "tokenizer_sha": "cd71f61a15a522601badb3dc960d800d9cb3766c",
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "max_tokens": 512,
+    "seed": 42
+  },
+  "comparator_candidate": {
+    "contract_version": "1.0",
+    "base_model_repo_id": "Qwen/Qwen3-8B",
+    "base_revision_sha": "b968826d9c46dd6066d109eabc6255188de91218",
+    "tokenizer_sha": "cd71f61a15a522601badb3dc960d800d9cb3766c",
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "max_tokens": 512,
+    "seed": 42
+  },
+  "en_delta_pp": -0.5,
+  "fi_delta_pp": 2.5,
+  "bn_delta_pp": 2.0,
+  "language_drift_rate": 0.0,
+  "dpo_margin_mean": null,
+  "blocking_reasons": [],
+  "status": "PASS"
+}
