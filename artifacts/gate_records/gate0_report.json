@@ -1,0 +1,225 @@
+{
+  "gate": "preflight",
+  "contract_version": "1.0",
+  "base_model_repo_id": "Qwen/Qwen3-8B",
+  "revisions_pinned": true,
+  "tokenizer_name": "Qwen/Qwen3-8B",
+  "sft_label_mask_audit": {
+    "example_count": 450,
+    "total_prompt_tokens": 50493,
+    "masked_prompt_tokens": 50493,
+    "prompt_mask_fraction": 1.0,
+    "total_completion_tokens": 132745,
+    "supervised_completion_tokens": 132745,
+    "violations": [],
+    "status": "PASS"
+  },
+  "dpo_preflight": {
+    "pair_count": 450,
+    "collapsed_pair_count": 0,
+    "collapsed_pair_fraction": 0.0,
+    "collapsed_pair_ids": [],
+    "max_length": 2048,
+    "max_prompt_length": 1024,
+    "max_completion_length": 1024,
+    "status": "PASS"
+  },
+  "decontamination": {
+    "ngram_size": 13,
+    "total_train_rows": 900,
+    "retained_rows": 900,
+    "contaminated_rows": 0,
+    "exact_match_count": 0,
+    "ngram_match_count": 0,
+    "eval_splits_indexed": {
+      "belebele_eng_Latn": 200,
+      "belebele_fin_Latn": 200,
+      "belebele_ben_Beng": 200,
+      "global_mmlu_full_en": 200,
+      "global_mmlu_full_bn": 200
+    },
+    "matches": [],
+    "status": "PASS"
+  },
+  "fertility": {
+    "tokenizer_name": "Qwen/Qwen3-8B",
+    "max_seq_len": 2048,
+    "blowup_threshold_ratio": 3.0,
+    "languages": {
+      "en": {
+        "language": "en",
+        "sample_count": 750,
+        "total_words": 85066,
+        "total_tokens": 122850,
+        "tokens_per_word": 1.4442,
+        "p50_tokens": 65.5,
+        "p95_tokens": 620.65,
+        "max_tokens": 1542,
+        "truncation_risk_count": 0,
+        "truncation_risk_rate": 0.0,
+        "fertility_ratio_vs_en": 1.0
+      },
+      "fi": {
+        "language": "fi",
+        "sample_count": 750,
+        "total_words": 68599,
+        "total_tokens": 238654,
+        "tokens_per_word": 3.479,
+        "p50_tokens": 164.0,
+        "p95_tokens": 1074.1,
+        "max_tokens": 1941,
+        "truncation_risk_count": 0,
+        "truncation_risk_rate": 0.0,
+        "fertility_ratio_vs_en": 2.409
+      },
+      "bn": {
+        "language": "bn",
+        "sample_count": 750,
+        "total_words": 42347,
+        "total_tokens": 277752,
+        "tokens_per_word": 6.559,
+        "p50_tokens": 260.5,
+        "p95_tokens": 1051.1,
+        "max_tokens": 2268,
+        "truncation_risk_count": 3,
+        "truncation_risk_rate": 0.004,
+        "fertility_ratio_vs_en": 4.5417
+      }
+    },
+    "blowup_languages": [
+      "bn"
+    ],
+    "status": "WARN"
+  },
+  "blocking_reasons": [],
+  "status": "PASS",
+  "evidence_type": "real_hub",
+  "curation_provenance": {
+    "evidence_type": "real_hub",
+    "output_dir": "artifacts/local/curated",
+    "sft_total_rows": 450,
+    "sft_rows_by_language": {
+      "bn": 150,
+      "en": 150,
+      "fi": 150
+    },
+    "dpo_total_rows": 450,
+    "dpo_rows_by_language": {
+      "bn": 150,
+      "en": 150,
+      "fi": 150
+    },
+    "duplicates_removed": 4,
+    "contaminated_rows_removed": 0,
+    "collapsed_dpo_pairs_removed": 0,
+    "eval_splits_indexed": {
+      "belebele_eng_Latn": 200,
+      "belebele_fin_Latn": 200,
+      "belebele_ben_Beng": 200,
+      "global_mmlu_full_en": 200,
+      "global_mmlu_full_bn": 200
+    },
+    "sources": [
+      {
+        "repo_id": "CohereLabs/aya_dataset",
+        "revision_sha": "f9ea04583f02a8f86404ff6c58bf75fe637df8a2",
+        "split": "train",
+        "languages_covered": [
+          "en",
+          "fi",
+          "bn"
+        ],
+        "rows_fetched": {
+          "en": 200,
+          "fi": 200,
+          "bn": 200
+        },
+        "notes": "Human-annotated multilingual instruction dataset (eng/fin/ben)."
+      },
+      {
+        "repo_id": "trl-lib/ultrafeedback_binarized",
+        "revision_sha": "47124cb5778f5d50de1c7676a412828f3ea7c555",
+        "split": "train",
+        "languages_covered": [
+          "en"
+        ],
+        "rows_fetched": {
+          "en": 199
+        },
+        "notes": "English preference pairs."
+      },
+      {
+        "repo_id": "Finnish-NLP/ultrafeedback_deepl_sft_dpo_filtered",
+        "revision_sha": "78ab7005e6731281bf662c7f0cfd99ad54ad4f1d",
+        "split": "train",
+        "languages_covered": [
+          "fi"
+        ],
+        "rows_fetched": {
+          "fi": 200
+        },
+        "notes": "Public DeepL-translated Finnish UltraFeedback preference pairs."
+      },
+      {
+        "repo_id": "nthakur/multilingual-ultrafeedback-binarized-dpo-v0.1",
+        "revision_sha": "c79b929d504f6c2d003d2c7fe00aa5ae37a001b7",
+        "split": "train",
+        "languages_covered": [
+          "bn"
+        ],
+        "rows_fetched": {
+          "bn": 200
+        },
+        "notes": "Public translated Bangla UltraFeedback preference pairs."
+      },
+      {
+        "repo_id": "facebook/belebele",
+        "revision_sha": "c8e56b6fb6e58e7000e648ffb8828375ac7c059b",
+        "split": "test",
+        "languages_covered": [
+          "en",
+          "fi",
+          "bn"
+        ],
+        "rows_fetched": {
+          "en": 200,
+          "fi": 200,
+          "bn": 200
+        },
+        "notes": "Held-out reading comprehension split indexed for decontamination."
+      },
+      {
+        "repo_id": "CohereLabs/Global-MMLU",
+        "revision_sha": "0e619dbeb34206cd48705a1a0ea7fb21cae09993",
+        "split": "test",
+        "languages_covered": [
+          "en",
+          "bn"
+        ],
+        "rows_fetched": {
+          "en": 200,
+          "bn": 200
+        },
+        "notes": "Held-out MMLU split indexed for decontamination (no 'fi' config exists)."
+      }
+    ],
+    "unavailable_sources": [
+      {
+        "repo_id": "gsarti/flores_101",
+        "reason": "HF Datasets Server returned HTTP 501 (not indexed for REST pagination)."
+      },
+      {
+        "repo_id": "facebook/flores",
+        "reason": "Gated repository (HTTP 401 without accepted terms / HF_TOKEN)."
+      },
+      {
+        "repo_id": "openlanguagedata/flores_plus",
+        "reason": "Gated repository (HTTP 401 without accepted terms / HF_TOKEN)."
+      },
+      {
+        "repo_id": "CohereLabs/Global-MMLU (fi)",
+        "reason": "No Finnish ('fi') config available in Global-MMLU; only 'en' and 'bn' indexed."
+      }
+    ]
+  }
+}
