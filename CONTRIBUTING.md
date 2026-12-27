@@ -46,10 +46,10 @@ Thank you for contributing to **BabelGate**. Every change should preserve our co
 | **M0** | Unit tests (`pytest`) | `uv run pytest -v` | Active (CPU) |
 | **M0** | Gate 0 offline smoke | `make gate0-smoke` | Active (CPU, offline fixture) |
 | **M0** | Tokenizer fertility offline audit | `make fertility-audit` | Active (CPU, offline fixture) |
-| **M1** | Real dataset curation & decontamination | Pending | Not yet implemented |
-| **M2** | Base `vLLM` + `lm-eval[vllm]` + `GuideLLM` baseline | Pending | Pending GPU session |
-| **M3** | Gate 1 smoke (50 steps) + QLoRA SFT + Gate 2 signal | Pending | Pending GPU session |
-| **M4** | DPO alignment + Gate 3 SHA-256 manifest & load probe | Pending | Pending GPU session |
+| **M1** | Real dataset curation & decontamination | `make curate-offline` / `curate_datasets --mode hub` | Active (`gate0_report.json` archived) |
+| **M2** | Base `vLLM` + `lm-eval[vllm]` + `GuideLLM` harness | `notebooks/m2_base_eval.ipynb` / `run_lm_eval.sh` | Code complete (dry-run OK, pending GPU run) |
+| **M3** | Gate 1 smoke (50 steps) + QLoRA SFT + Gate 2A signal | `notebooks/m3_sft_gate1_gate2.ipynb` / `run_sft.py` | Code complete (CPU-tested, pending GPU run) |
+| **M4** | DPO alignment + Gate 3 SHA-256 manifest & header probe | `notebooks/m4_dpo_gate3_release.ipynb` / `run_dpo.py` / `release_gate.py` | Code complete (CPU-tested, pending GPU run) |
 | **M5** | Multi-mode serving matrix + Helm lint / `kubeconform` | Pending | Not yet implemented |
 
 ## Gate 0–3 Guardrail Standards
