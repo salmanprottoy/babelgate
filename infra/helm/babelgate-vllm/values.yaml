@@ -1,0 +1,92 @@
+replicaCount: 1
+
+image:
+  repository: vllm/vllm-openai
+  tag: "v0.36.0"
+  pullPolicy: IfNotPresent
+
+nameOverride: ""
+fullnameOverride: ""
+
+model:
+  repoId: "Qwen/Qwen3-8B"
+  revision: "b968826d9c46dd6066d109eabc6255188de91218"
+  servedModelName: "Qwen/Qwen3-8B"
+  dtype: "bfloat16"
+  maxModelLen: 4096
+  # Optional Kubernetes Secret name containing key HF_TOKEN (never hardcode tokens).
+  hfTokenSecretName: ""
+  hfTokenSecretKey: "HF_TOKEN"
+
+enableLora: false
+loraModules: []
+extraArgs: []
+
+env:
+  logRawPrompts: "false"
+  hfHome: "/tmp/hf_cache"
+
+service:
+  type: ClusterIP
+  port: 8000
+
+resources:
+  requests:
+    cpu: "4"
+    memory: "16Gi"
+    nvidia.com/gpu: 1
+  limits:
+    cpu: "8"
+    memory: "32Gi"
+    nvidia.com/gpu: 1
+
+nodeSelector:
+  nvidia.com/gpu.present: "true"
+
+tolerations:
+  - key: "nvidia.com/gpu"
+    operator: "Exists"
+    effect: "NoSchedule"
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+  # Writable /tmp emptyDir is mounted for Hugging Face, Triton, and TorchInductor caches.
+  readOnlyRootFilesystem: false
+
+probes:
+  readiness:
+    initialDelaySeconds: 90
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 6
+  liveness:
+    initialDelaySeconds: 180
+    periodSeconds: 30
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+pdb:
+  enabled: true
+  maxUnavailable: 1
+
+hpa:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 4
+  targetMetricName: "vllm:num_requests_waiting"
+  targetAverageValue: "10"
+
+serviceMonitor:
+  enabled: false
+  interval: "15s"
+  scrapeTimeout: "10s"
+  labels: {}

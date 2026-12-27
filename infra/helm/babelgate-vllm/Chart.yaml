@@ -1,0 +1,16 @@
+apiVersion: v2
+name: babelgate-vllm
+description: Evidence-gated vLLM GPU inference chart for BabelGate multilingual models
+type: application
+version: 0.1.0
+appVersion: "v0.36.0"
+keywords:
+  - vllm
+  - llm
+  - multilingual
+  - gpu
+  - prometheus
+home: https://github.com/salmanprottoy/babelgate
+maintainers:
+  - name: Salman Prottoy
+    email: salman.prottoy@gmail.com

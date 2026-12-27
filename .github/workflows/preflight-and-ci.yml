@@ -23,10 +23,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
         with:
           enable-cache: true
 
@@ -50,8 +50,24 @@ jobs:
       - name: Run unit tests
         run: uv run pytest -v
 
+      - name: Validate eval shell script syntax
+        run: bash -n src/babelgate/eval/*.sh
+
       - name: Run Gate 0 offline smoke check
         run: uv run python -m babelgate.data.gate0_preflight --offline-smoke --output /tmp/gate0_ci.json
 
       - name: Run offline tokenizer fertility fixture
         run: uv run python -m babelgate.data.tokenizer_fertility --offline-fixture
+
+      - name: Verify model card is up to date
+        run: uv run python -m babelgate.reporting.build_model_card --check --output docs/MODEL_CARD.md
+
+      - name: Set up Helm
+        uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4
+
+      - name: Lint and template Helm chart
+        run: |
+          helm lint infra/helm/babelgate-vllm
+          helm lint infra/helm/babelgate-vllm --set serviceMonitor.enabled=true
+          helm template babelgate infra/helm/babelgate-vllm >/dev/null
+          helm template babelgate infra/helm/babelgate-vllm --set serviceMonitor.enabled=true >/dev/null
