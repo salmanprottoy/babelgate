@@ -17,13 +17,13 @@ Read these before making architectural, data, or policy changes:
 src/babelgate/
 ├── _http.py    # Shared cross-host Authorization-stripping redirect handler
 ├── data/       # M0–M1: tokenizer_fertility.py, decontamination.py, gate0_preflight.py, curate_datasets.py
-├── eval/       # M2 (unexecuted on GPU): language_drift.py, scorecard.py, run_lm_eval.sh, run_guidellm_sweep.sh
-├── train/      # M3–M4 (unexecuted on GPU): gates.py, run_sft.py, run_dpo.py, release_gate.py
+├── eval/       # M2: language_drift.py, scorecard.py, run_lm_eval.sh, run_guidellm_sweep.sh
+├── train/      # M3–M4: gates.py, run_sft.py, run_dpo.py, release_gate.py
 └── reporting/  # M5: build_model_card.py (artifact-driven docs/MODEL_CARD.md builder)
 infra/
 ├── docker/Dockerfile.vllm     # Pinned vllm/vllm-openai:v0.36.0 non-root image
 └── helm/babelgate-vllm/       # GPU Helm chart (helm lint/template verified; undeployed)
-notebooks/                     # Turnkey Colab Pro M2–M5 notebooks (unexecuted on GPU)
+notebooks/                     # Turnkey Colab Pro M2–M5 notebooks (executed on NVIDIA L4)
 ```
 
 ## Commit Hygiene
@@ -47,7 +47,7 @@ notebooks/                     # Turnkey Colab Pro M2–M5 notebooks (unexecuted
 ```bash
 uv run ruff check .      # Lint
 uv run mypy src          # Strict type checking (Python 3.12, 17 source files)
-uv run pytest -v         # CPU unit test suite (56 tests)
+uv run pytest -v         # CPU unit test suite (57 tests)
 make check               # Runs lint + typecheck + test
 make gate0-smoke         # Runs offline Gate 0 smoke check
 make fertility-audit     # Runs offline tokenizer fertility fixture

@@ -1,11 +1,27 @@
 # BabelGate
 
+[![Preflight and CI](https://github.com/salmanprottoy/babelgate/actions/workflows/preflight-and-ci.yml/badge.svg)](https://github.com/salmanprottoy/babelgate/actions/workflows/preflight-and-ci.yml)
+[![CodeQL](https://github.com/salmanprottoy/babelgate/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/salmanprottoy/babelgate/security/code-scanning)
+[![Release](https://img.shields.io/github/v/release/salmanprottoy/babelgate)](https://github.com/salmanprottoy/babelgate/releases/latest)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+
 > Evidence-gated multilingual LLM post-training (`en` / `fi` / `bn`) and `vLLM` serving benchmark harness.
 
 **Status:** Milestones M0–M5 complete — **real NVIDIA L4 GPU benchmarks, QLoRA SFT, DPO, Gate 0–3 PASS records, and 3-mode `vLLM` serving sweeps archived under `artifacts/`** (full `Global-MMLU` 57-subtask runs & live Kubernetes Helm deployment remain pending).  
-**License:** [Apache-2.0](LICENSE) | **Python:** 3.12 (pinned via `uv`)
 
 BabelGate closes the gap between ad-hoc fine-tuning notebooks and reproducible open-weight releases. It enforces sequential quality gates—**Preflight (Gate 0) → Smoke (Gate 1) → Signal (Gate 2) → Controlled Release (Gate 3)**—under a frozen comparator contract before promoting any adapted checkpoint or publishing serving claims.
+
+---
+
+## Key Features
+
+- **Sequential Gate 0–3 release gating:** Blocks promotion unless prompt/system tokens are 100% masked (`label == -100`), DPO truncation preserves responses (`collapsed_pair_fraction == 0.0`), decontamination removes exact-hash and 13-gram leakage (`contaminated_rows == 0`), smoke runs pass VRAM/gradient checks, signal evals stay within drift/regression thresholds, and checkpoints pass SHA-256 manifest + clean-load header probes.
+- **Multilingual tokenizer fertility & decontamination:** Audits tokens-per-word and truncation risk across `en`, `fi`, and `bn` with both offline CI fixtures and pinned Hugging Face tokenizers (`Qwen/Qwen3-8B` vs `unsloth/gemma-3-4b-it`).
+- **Heuristic `en` / `fi` / `bn` language-drift detection:** Deterministic script/lexical detector with explicit `indeterminate` handling (excluded from drift denominator) and refusal pattern tracking.
+- **Real NVIDIA L4 GPU evidence archived:** QLoRA SFT, DPO, Gate 0–3 `PASS` records, matched `belebele` (`--limit 200`) scorecards, and 3-mode `vLLM` serving Pareto sweeps (`bf16_merged`, `fp8`, `dynamic_lora`) stored as JSON under `artifacts/`.
+- **Artifact-driven model card with CI drift check:** `docs/MODEL_CARD.md` is generated deterministically from verified repo JSON artifacts and checked on every PR (`make model-card-check`).
+- **Security-first & cloud-ready defaults:** `safetensors`-only checkpoints, `yaml.safe_load`, zero `pickle`, `trust_remote_code=False`, cross-host `Authorization`-stripping redirects, non-root `Dockerfile.vllm`, and a linted GPU Helm chart.
 
 ---
 
@@ -22,7 +38,9 @@ BabelGate closes the gap between ad-hoc fine-tuning notebooks and reproducible o
 **Prerequisites:** [`uv`](https://docs.astral.sh/uv/), Python 3.12, and POSIX `sh` (for `.githooks/commit-msg`).
 
 ```bash
-# 1. Enable repository commit-msg hook
+# 1. Clone the repository and enable the commit-msg hook
+git clone https://github.com/salmanprottoy/babelgate.git
+cd babelgate
 git config core.hooksPath .githooks
 
 # 2. Install the pinned Python 3.12 environment
@@ -44,6 +62,45 @@ make helm-lint
 ```
 
 Optional extras (`hf` for `transformers`/`tokenizers`, `train` for `torch`/`trl`/`peft`/`datasets`/`mlflow`) are declared in `pyproject.toml` and are not required for default CPU verification. To re-run the real HF Hub fertility audit without modifying `uv.lock`, pass `--no-sync --with tokenizers` to `uv run`.
+
+### Reproduce on Google Colab Pro (L4 / A100)
+
+| Milestone | Notebook | Launch |
+| --- | --- | --- |
+| **M2** — Base evaluation (`vLLM` + `lm-eval` + drift) | [`m2_base_eval.ipynb`](notebooks/m2_base_eval.ipynb) | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/salmanprottoy/babelgate/blob/main/notebooks/m2_base_eval.ipynb) |
+| **M3** — QLoRA SFT + Gate 1 & Gate 2A | [`m3_sft_gate1_gate2.ipynb`](notebooks/m3_sft_gate1_gate2.ipynb) | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/salmanprottoy/babelgate/blob/main/notebooks/m3_sft_gate1_gate2.ipynb) |
+| **M4** — DPO alignment + Gate 2B & Gate 3 release | [`m4_dpo_gate3_release.ipynb`](notebooks/m4_dpo_gate3_release.ipynb) | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/salmanprottoy/babelgate/blob/main/notebooks/m4_dpo_gate3_release.ipynb) |
+| **M5** — 3-mode `vLLM` serving Pareto sweeps | [`m5_vllm_serving_pareto.ipynb`](notebooks/m5_vllm_serving_pareto.ipynb) | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/salmanprottoy/babelgate/blob/main/notebooks/m5_vllm_serving_pareto.ipynb) |
+
+Store `HF_TOKEN` only in Colab Secrets or environment variables—never hardcode tokens in notebooks.
+
+### Use BabelGate on Your Own Model / Dataset
+
+```bash
+# 1. Audit tokenizer fertility on pinned Hugging Face revisions (no pickle, no trust_remote_code)
+uv run --no-sync --with tokenizers python -m babelgate.data.tokenizer_fertility \
+  --hf-models Qwen/Qwen3-8B@b968826d9c46dd6066d109eabc6255188de91218 \
+  --belebele-samples 200 --output artifacts/benchmarks/my_fertility.json
+
+# 2. Run Gate 0 preflight against your comparator contract
+uv run python -m babelgate.data.gate0_preflight \
+  --contract configs/comparator_contract.yaml \
+  --offline-smoke --require-pinned-revisions --output artifacts/gate_records/my_gate0.json
+
+# 3. Evaluate language drift against any OpenAI-compatible endpoint
+uv run python -m babelgate.eval.language_drift \
+  --contract configs/comparator_contract.yaml \
+  --base-url http://localhost:8000/v1 --model my-model \
+  --input-jsonl prompts.jsonl --output artifacts/benchmarks/my_drift.json
+
+# 4. Run Gate 3 checkpoint manifest and safetensors header probe
+uv run python -m babelgate.train.release_gate \
+  --run-id my_run_v010 --checkpoint-dir /path/to/merged_safetensors
+
+# 5. Regenerate and verify the artifact-driven model card
+uv run python -m babelgate.reporting.build_model_card --output docs/MODEL_CARD.md
+uv run python -m babelgate.reporting.build_model_card --check --output docs/MODEL_CARD.md
+```
 
 ---
 

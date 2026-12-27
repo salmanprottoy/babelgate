@@ -2,13 +2,38 @@
 name = "babelgate"
 version = "0.1.0"
 description = "Evidence-gated multilingual LLM post-training and vLLM benchmark harness"
+readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = { text = "Apache-2.0" }
 authors = [{ name = "Salman Prottoy", email = "salman.prottoy@gmail.com" }]
+keywords = [
+    "llm",
+    "post-training",
+    "multilingual",
+    "vllm",
+    "qlora",
+    "dpo",
+    "evaluation",
+    "mlops",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 dependencies = [
     "pydantic>=2.10.0",
     "pyyaml>=6.0.2",
 ]
+
+[project.urls]
+Homepage = "https://github.com/salmanprottoy/babelgate"
+Repository = "https://github.com/salmanprottoy/babelgate"
+Issues = "https://github.com/salmanprottoy/babelgate/issues"
 
 [project.optional-dependencies]
 hf = [
