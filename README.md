@@ -2,7 +2,7 @@
 
 > Evidence-gated multilingual LLM post-training (`en` / `fi` / `bn`) and `vLLM` serving benchmark harness.
 
-**Status:** Milestones M0 & M1 (local CPU, GitHub Actions CI, pinned HF Hub SHAs, real tokenizer fertility audit, and real dataset curation + Gate 0 preflight) complete; **Milestone M2 evaluation harness & Colab notebook implemented (code only, unexecuted on GPU)**; Milestones M3–M5 pending.  
+**Status:** Milestones M0 & M1 complete; **M2 evaluation harness and M3–M4 training runners, Gate 3 release gate & Colab notebooks implemented (CPU-tested, unexecuted on GPU)**; Milestone M5 pending.  
 **License:** [Apache-2.0](LICENSE) | **Python:** 3.12 (pinned via `uv`)
 
 BabelGate closes the gap between ad-hoc fine-tuning notebooks and reproducible open-weight releases. It enforces sequential quality gates—**Preflight (Gate 0) → Smoke (Gate 1) → Signal (Gate 2) → Controlled Release (Gate 3)**—under a frozen comparator contract before promoting any adapted checkpoint or publishing serving claims.
@@ -79,11 +79,13 @@ babelgate/
 │   ├── _http.py                    # Shared cross-host Authorization-stripping redirect handler
 │   ├── data/                       # M0–M1 active: tokenizer_fertility.py, decontamination.py, gate0_preflight.py, curate_datasets.py
 │   ├── eval/                       # M2 harness (unexecuted on GPU): language_drift.py, scorecard.py, run_lm_eval.sh, run_guidellm_sweep.sh
-│   ├── train/                      # Planned M3–M4 (package stub only)
+│   ├── train/                      # M3–M4 runners & Gate 3 (unexecuted on GPU): gates.py, run_sft.py, run_dpo.py, release_gate.py
 │   └── reporting/                  # Planned M5 (package stub only)
 ├── notebooks/
-│   └── m2_base_eval.ipynb          # Turnkey Colab Pro (L4/A100) M2 base evaluation notebook (unexecuted)
-├── tests/                          # 39 deterministic CPU unit tests (zero external network)
+│   ├── m2_base_eval.ipynb          # Turnkey Colab Pro (L4/A100) M2 base evaluation notebook (unexecuted)
+│   ├── m3_sft_gate1_gate2.ipynb    # Turnkey Colab Pro M3 SFT + Gate 1/2A notebook (unexecuted)
+│   └── m4_dpo_gate3_release.ipynb  # Turnkey Colab Pro M4 DPO + Gate 3 release notebook (unexecuted)
+├── tests/                          # 51 deterministic CPU unit tests (zero external network)
 ├── artifacts/
 │   ├── gate_records/               # m0_offline_preflight.json (offline fixture) + gate0_report.json (real Hub)
 │   └── benchmarks/                 # tokenizer_fertility_real.json (real HF tokenizers on Belebele)
@@ -95,16 +97,17 @@ babelgate/
 
 ---
 
-## Measured M0–M2 CPU Verification
+## Measured M0–M4 CPU Verification
 
 All automated checks below were executed on **Python 3.12.13** with zero GPU usage.
 
 | Check | Command | Measured Result | Evidence Type |
 | --- | --- | --- | --- |
 | Lint | `uv run ruff check .` | `All checks passed!` | Local CPU |
-| Strict type check | `uv run mypy src` | `Success: no issues found in 12 source files` | Local CPU |
-| Unit test suite | `uv run pytest -v` | `39 passed` | Local CPU (no external network) |
+| Strict type check | `uv run mypy src` | `Success: no issues found in 16 source files` | Local CPU |
+| Unit test suite | `uv run pytest -v` | `51 passed` | Local CPU (no external network) |
 | Eval scripts syntax & dry-run | `bash -n` + `--dry-run` on `run_lm_eval.sh` & `run_guidellm_sweep.sh` | Exit `0` (5 verified `lm-eval` tasks resolved; `guidellm==0.9.0` flags dry-run only) | Local CPU (unexecuted on GPU) |
+| SFT/DPO runner dry-runs | `run_sft.py` / `run_dpo.py --dry-run` | Exit `0` on valid prerequisites; exit `1` on missing Gate 1/2A | Local CPU (unexecuted on GPU) |
 | Offline Gate 0 smoke | `make gate0-smoke` | `status: PASS`, `prompt_mask_fraction: 1.0`, `collapsed_pair_fraction: 0.0`, `contaminated_rows: 0` | **Offline fixture** ([`m0_offline_preflight.json`](artifacts/gate_records/m0_offline_preflight.json)) |
 | Real tokenizer fertility | `tokenizer_fertility --hf-models ... --belebele-samples 200` | `Qwen3-8B` `WARN` (`bn` `5.9149x`), `Gemma-3-4B-it` `PASS` (`bn` `1.4097x`) | **Real HF tokenizers** ([`tokenizer_fertility_real.json`](artifacts/benchmarks/tokenizer_fertility_real.json)) |
 | Real Gate 0 curation | `curate_datasets --mode hub --require-pinned-revisions` | `status: PASS`, `revisions_pinned: true`, 450 SFT + 450 DPO, `prompt_mask_fraction: 1.0`, `collapsed_pair_fraction: 0.0`, `contaminated_rows: 0` | **Real HF Hub** ([`gate0_report.json`](artifacts/gate_records/gate0_report.json)) |
@@ -184,18 +187,21 @@ Only the 5 verified upstream `lm-eval` tasks below are active in `configs/compar
 
 ---
 
-## Known Limits (v0.1.0 / M2 Harness)
+## Known Limits (v0.1.0 / M3–M4 Code)
 
-- **M2 harness unexecuted on GPU & no raw-output parser yet:** `run_lm_eval.sh`, `run_guidellm_sweep.sh`, `language_drift.py`, and `notebooks/m2_base_eval.ipynb` have passed CPU tests and `--dry-run` checks only. Nothing yet parses raw `lm-eval` or `GuideLLM` JSON into `LMEvalScorecard` or `GuideLLMSweepResult` (`parsed_into_scorecard: false`), and `guidellm==0.9.0` CLI flags have not been verified against a live run—the first real GPU session is the test.
+- **M2–M4 code unexecuted on GPU & no raw-output parser yet:** `src/babelgate/eval/`, `src/babelgate/train/` (`gates.py`, `run_sft.py`, `run_dpo.py`, `release_gate.py`), and all three Colab notebooks (`m2`, `m3`, `m4`) are **CPU-tested only and unexecuted on GPU**. Nothing yet parses raw `lm-eval` or `GuideLLM` JSON into `LMEvalScorecard` or `GuideLLMSweepResult` (`parsed_into_scorecard: false`), and `guidellm==0.9.0` CLI flags remain unverified against a live run.
+- **Gate 3 clean-load probe scope & optional rank evidence:** `release_gate.py` validates `config.json`/`tokenizer.json` JSON and binary `.safetensors` headers/tensor byte offsets (rejecting zero-tensor files, symlinks, and pickle suffixes) in an isolated subprocess—it is **not** a full `AutoModel` forward-pass load probe. When `--rank-evidence-json` is omitted, rank-save evidence is recorded honestly as `unverified_not_provided` rather than assuming rank 0 succeeded.
+- **Inactive MLflow reporting:** `run_sft.py` and `run_dpo.py` currently pass `report_to=[]`, leaving MLflow experiment tracking inactive until enabled on a live run.
 - **Deferred `FLORES` `lm-eval` tasks:** `flores_en_fi` and `flores_en_bn` were moved to `deferred_benchmarks` in `configs/comparator_contract.yaml` because upstream `lm-evaluation-harness` has no matching tasks.
 - **Heuristic language-drift detector:** `babelgate.eval.language_drift` (`EVALUATOR_VERSION = "0.2.0"`, `classifier_kind = "heuristic_script_lexical"`) is a deterministic script/lexical heuristic, not a trained language-ID model. Short or ambiguous answers return `indeterminate` and are excluded from the drift denominator; some non-English Latin text (e.g., German with diacritics) can still be misclassified as `fi`.
-- **Milestones M3–M5 not yet built or run:** QLoRA SFT/DPO trainers, Gate 3 `release_gate.py` (SHA-256 manifest + load probe), `build_model_card.py`, `vLLM` Dockerfile, and Kubernetes GPU Helm chart are planned in [`plan.md`](plan.md) and pending subsequent milestones and GPU execution.
+- **Milestone M5 not yet built or run:** `build_model_card.py`, `vLLM` Dockerfile, and Kubernetes GPU Helm chart are planned in [`plan.md`](plan.md) and pending Milestone M5.
+- **Follow-up hardening note:** `_pretruncate_dpo_rows` in `run_dpo.py` currently uses default `eos_token_id=2` rather than reading `tokenizer.eos_token_id` from the loaded tokenizer.
 - **Translated `fi`/`bn` DPO provenance:** Public ungated Finnish (`Finnish-NLP/ultrafeedback_deepl_sft_dpo_filtered`) and Bangla (`nthakur/multilingual-ultrafeedback-binarized-dpo-v0.1`) preference splits are machine-translated from UltraFeedback rather than natively authored; evaluate target-language naturalness closely at Gate 2.
 - **Sampled eval decontamination & missing `FLORES` / `Global-MMLU (fi)` coverage:** `contaminated_rows: 0` in `gate0_report.json` was checked against only the **first 200 rows** of each available split (`1,000` rows total across `facebook/belebele` `en`/`fi`/`bn` and `CohereLabs/Global-MMLU` `en`/`bn`), not the full test sets. `gsarti/flores_101` returned HTTP 501, `facebook/flores` and `openlanguagedata/flores_plus` are gated (HTTP 401), and `CohereLabs/Global-MMLU` has no `fi` config.
 - **Fertility sample scope:** The real tokenizer fertility audit evaluates the first 200 `facebook/belebele` test passages per language rather than the full training distribution (note that inside the curated `gate0_report.json` batch itself, `Qwen/Qwen3-8B` still shows `bn` blowup at `4.5417x` and `truncation_risk_count: 3`).
 - **Lexical decontamination only:** Exact-hash and 13-gram matching catch verbatim and contiguous phrasing overlap, not semantic paraphrases or translated leakage.
 - **Optional `hf` / `train` dependencies:** `uv.lock` keeps default installs lightweight (CPU only). `transformers`, `tokenizers`, `torch`, `trl`, `peft`, `datasets`, and `mlflow` stay in optional extras; real M1 tokenizer fertility ran via `uv run --no-sync --with tokenizers`.
-- **Offline CI only:** `.github/workflows/preflight-and-ci.yml` runs deterministic offline CPU checks (no Hub network calls, no GPU, and no automated `pip-audit`/secret-scanning gate yet; see [`SECURITY.md`](SECURITY.md#known-security-gaps-v010--m2)).
+- **Offline CI only:** `.github/workflows/preflight-and-ci.yml` runs deterministic offline CPU checks (no Hub network calls, no GPU, and no automated `pip-audit`/secret-scanning gate yet; see [`SECURITY.md`](SECURITY.md#known-security-gaps-v010--m4)).
 
 ---
 
