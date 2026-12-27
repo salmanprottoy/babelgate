@@ -1,0 +1,63 @@
+{
+  "gate": "controlled",
+  "run_id": "qwen3_8b_dpo_v010",
+  "evidence_type": "real_gpu",
+  "checkpoint_dir": "/content/checkpoints/dpo_merged_16bit",
+  "inventory": {
+    "expected_files": [
+      "config.json",
+      "tokenizer.json",
+      "model.safetensors.index.json",
+      "model-00001-of-00004.safetensors",
+      "model-00002-of-00004.safetensors",
+      "model-00003-of-00004.safetensors",
+      "model-00004-of-00004.safetensors"
+    ],
+    "present_files": [
+      "chat_template.jinja",
+      "config.json",
+      "generation_config.json",
+      "model-00001-of-00004.safetensors",
+      "model-00002-of-00004.safetensors",
+      "model-00003-of-00004.safetensors",
+      "model-00004-of-00004.safetensors",
+      "model.safetensors.index.json",
+      "tokenizer.json",
+      "tokenizer_config.json"
+    ],
+    "missing_files": [],
+    "empty_files": [],
+    "forbidden_files": [],
+    "status": "PASS"
+  },
+  "rank_evidence": [
+    {
+      "rank": 0,
+      "status": "ok",
+      "exit_code": 0
+    }
+  ],
+  "rank_evidence_status": "verified",
+  "hash_manifest": {
+    "chat_template.jinja": "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8",
+    "config.json": "a1c1cd9dc2f9ba6bd42c0d2912da27ad8ec499eceda8a95ea6cac81ded670024",
+    "generation_config.json": "49056376624b88b007f0bc0549b0431a36f1a407ada06326bda42e8aa8f38d1e",
+    "model-00001-of-00004.safetensors": "b4ea1a764882e9dfa38508e234430f745ade0e295cca18f5a6ff0cd38afa9d8e",
+    "model-00002-of-00004.safetensors": "056492b92678d57bd6869ef1c634320c1f1a61660c5845cb6d1635c4bcedda7a",
+    "model-00003-of-00004.safetensors": "c36839c19a8e68b96e82209e582fc1936ad45627d46d45a4a3c4d14d47271253",
+    "model-00004-of-00004.safetensors": "66cd4dc6ac89591a047070ebaba84bc6ac6769cdeb63e8fd7d122dfc70c5e7f0",
+    "model.safetensors.index.json": "98eb77e75724e1708a32fa1accfecc39db15cf27007a058a13250b55c1232ded",
+    "tokenizer.json": "be75606093db2094d7cd20f3c2f385c212750648bd6ea4fb2bf507a6a4c55506",
+    "tokenizer_config.json": "2e3bd3cb5055f7a903a54e7062b2fd14d21b70f4174c3ffcd9fc81ec50a25631"
+  },
+  "clean_load_probe": {
+    "exit_code": 0,
+    "safetensors_checked": 4,
+    "tensor_count": 399,
+    "errors": [],
+    "status": "PASS"
+  },
+  "recovery_boundary": "dpo_merged_16bit",
+  "blocking_reasons": [],
+  "status": "PASS"
+}

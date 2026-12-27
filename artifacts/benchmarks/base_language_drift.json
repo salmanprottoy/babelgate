@@ -1,0 +1,53 @@
+{
+  "evaluator_version": "0.2.0",
+  "classifier_kind": "heuristic_script_lexical",
+  "evidence_type": "real_gpu",
+  "model_name": "Qwen/Qwen3-8B",
+  "total_samples": 300,
+  "scorable_samples": 292,
+  "indeterminate_count": 8,
+  "indeterminate_rate": 0.026667,
+  "overall_drift_count": 0,
+  "overall_drift_rate": 0.0,
+  "overall_refusal_rate": 0.0,
+  "max_drift_rate": 0.02,
+  "by_language": {
+    "bn": {
+      "language": "bn",
+      "sample_count": 100,
+      "scorable_count": 100,
+      "indeterminate_count": 0,
+      "indeterminate_rate": 0.0,
+      "matching_count": 100,
+      "drift_count": 0,
+      "drift_rate": 0.0,
+      "refusal_count": 0,
+      "refusal_rate": 0.0
+    },
+    "en": {
+      "language": "en",
+      "sample_count": 100,
+      "scorable_count": 98,
+      "indeterminate_count": 2,
+      "indeterminate_rate": 0.02,
+      "matching_count": 98,
+      "drift_count": 0,
+      "drift_rate": 0.0,
+      "refusal_count": 0,
+      "refusal_rate": 0.0
+    },
+    "fi": {
+      "language": "fi",
+      "sample_count": 100,
+      "scorable_count": 94,
+      "indeterminate_count": 6,
+      "indeterminate_rate": 0.06,
+      "matching_count": 94,
+      "drift_count": 0,
+      "drift_rate": 0.0,
+      "refusal_count": 0,
+      "refusal_rate": 0.0
+    }
+  },
+  "status": "PASS"
+}

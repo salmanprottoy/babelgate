@@ -1,0 +1,20 @@
+{
+  "gate": "smoke",
+  "stage": "dpo",
+  "evidence_type": "real_gpu",
+  "contract_version": "1.0",
+  "base_revision_sha": "b968826d9c46dd6066d109eabc6255188de91218",
+  "steps_completed": 50,
+  "grad_norm_finite": true,
+  "loss_finite": true,
+  "loss_first": 0.6931,
+  "loss_last": 0.6755,
+  "vram_utilization_pct": 50.52,
+  "peak_vram_gib": 11.13,
+  "adapter_reload_ok": true,
+  "dpo_margin_delta": 0.011285,
+  "dpo_margin_first10_mean": 0.002759,
+  "dpo_margin_last10_mean": 0.014045,
+  "blocking_reasons": [],
+  "status": "PASS"
+}

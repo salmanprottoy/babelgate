@@ -1,0 +1,58 @@
+{
+  "evidence_type": "real_gpu",
+  "serving_mode": "dynamic_lora",
+  "model_name": "Qwen/Qwen3-8B+sft_adapter(r=16)",
+  "gpu_type": "NVIDIA L4 (23034 MiB)",
+  "tool": "aiohttp_openai_sse_sweep",
+  "max_tokens": 128,
+  "hourly_gpu_cost_usd": null,
+  "cost_basis": "unset_colab_compute_units",
+  "cost_per_1m_tokens_usd": null,
+  "points": [
+    {
+      "concurrency": 1,
+      "requests": 4,
+      "ttft_p50_ms": 79.15,
+      "ttft_p95_ms": 80.13,
+      "itl_p95_ms": 62.61,
+      "throughput_tok_s": 15.95,
+      "error_rate": 0.0
+    },
+    {
+      "concurrency": 2,
+      "requests": 4,
+      "ttft_p50_ms": 144.86,
+      "ttft_p95_ms": 147.57,
+      "itl_p95_ms": 64.86,
+      "throughput_tok_s": 30.54,
+      "error_rate": 0.0
+    },
+    {
+      "concurrency": 4,
+      "requests": 8,
+      "ttft_p50_ms": 148.36,
+      "ttft_p95_ms": 157.82,
+      "itl_p95_ms": 65.1,
+      "throughput_tok_s": 60.81,
+      "error_rate": 0.0
+    },
+    {
+      "concurrency": 8,
+      "requests": 16,
+      "ttft_p50_ms": 152.78,
+      "ttft_p95_ms": 167.89,
+      "itl_p95_ms": 65.51,
+      "throughput_tok_s": 120.77,
+      "error_rate": 0.0
+    },
+    {
+      "concurrency": 16,
+      "requests": 32,
+      "ttft_p50_ms": 184.35,
+      "ttft_p95_ms": 237.18,
+      "itl_p95_ms": 66.65,
+      "throughput_tok_s": 236.21,
+      "error_rate": 0.0
+    }
+  ]
+}

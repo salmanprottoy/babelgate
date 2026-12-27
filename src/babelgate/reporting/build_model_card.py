@@ -41,6 +41,12 @@ def _format_cell(value: Any) -> str:
     return str(value)
 
 
+def _format_cost_cell(value: float | None) -> str:
+    if value is None:
+        return "—"
+    return f"{value:.4f}"
+
+
 def _render_contract_section(contract: ComparatorContract) -> list[str]:
     th = contract.release_thresholds
     sb = contract.sequence_budgets
@@ -126,16 +132,21 @@ def _render_fertility_section(benchmarks_dir: Path) -> list[str]:
         rev = str(rev_meta.get("revision", ""))[:12]
         sha = str(rev_meta.get("tokenizer_json_sha256", ""))[:12]
         status = str(report.get("status", "UNKNOWN"))
+        blowup_langs = report.get("blowup_languages")
+        blowup_set = set(blowup_langs) if isinstance(blowup_langs, list) else None
         languages = report.get("languages", {})
         for lang in ("en", "fi", "bn"):
             stats = languages.get(lang)
             if not isinstance(stats, dict):
                 continue
+            lang_status = (
+                ("WARN" if lang in blowup_set else "PASS") if blowup_set is not None else status
+            )
             lines.append(
                 f"| `{model_name}` | `{rev}` | `{sha}` | `{lang}` | "
                 f"{stats.get('tokens_per_word')} | {stats.get('fertility_ratio_vs_en')} | "
                 f"{stats.get('p50_tokens')} | {stats.get('p95_tokens')} | "
-                f"{stats.get('max_tokens')} | `{status}` |"
+                f"{stats.get('max_tokens')} | `{lang_status}` |"
             )
     lines.append("")
     return lines
@@ -357,7 +368,7 @@ def _render_serving_section(benchmarks_dir: Path) -> list[str]:
         if not item.points:
             lines.append(
                 f"| `{item.serving_mode}` | `{item.gpu_type}` | — | — | — | — | "
-                f"{_format_cell(item.cost_per_1m_tokens_usd)} |"
+                f"{_format_cost_cell(item.cost_per_1m_tokens_usd)} |"
             )
             continue
         peak = max(item.points, key=lambda pt: pt.throughput_tok_s)
@@ -365,7 +376,7 @@ def _render_serving_section(benchmarks_dir: Path) -> list[str]:
             f"| `{item.serving_mode}` | `{item.gpu_type}` | {peak.concurrency} | "
             f"{_format_cell(peak.ttft_p95_ms)} | {_format_cell(peak.itl_p95_ms)} | "
             f"{_format_cell(peak.throughput_tok_s)} | "
-            f"{_format_cell(item.cost_per_1m_tokens_usd)} |"
+            f"{_format_cost_cell(item.cost_per_1m_tokens_usd)} |"
         )
     lines.append("")
     return lines

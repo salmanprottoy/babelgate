@@ -1,0 +1,22 @@
+{
+  "evidence_type": "real_gpu",
+  "variant": "base",
+  "model_name": "Qwen/Qwen3-8B@b968826d9c46dd6066d109eabc6255188de91218",
+  "comparator": {
+    "contract_version": "1.0",
+    "base_model_repo_id": "Qwen/Qwen3-8B",
+    "base_revision_sha": "b968826d9c46dd6066d109eabc6255188de91218",
+    "tokenizer_sha": "cd71f61a15a522601badb3dc960d800d9cb3766c",
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "max_tokens": 512,
+    "seed": 42
+  },
+  "tasks": {
+    "belebele_eng_Latn": 0.945,
+    "belebele_fin_Latn": 0.82,
+    "belebele_ben_Beng": 0.675
+  },
+  "language_drift_rate": 0.0,
+  "overall_status": "PASS"
+}
