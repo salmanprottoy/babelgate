@@ -195,6 +195,10 @@ def _pretruncate_dpo_rows(
     dpo_config: DPOConfig,
 ) -> list[dict[str, str]]:
     """Apply response-preserving truncation before TRL DPOTrainer (fail if any collapse)."""
+    raw_eos = getattr(tokenizer, "eos_token_id", None)
+    eos_token_id = (
+        raw_eos if isinstance(raw_eos, int) and not isinstance(raw_eos, bool) else 2
+    )
     rows: list[dict[str, str]] = []
     collapsed_ids: list[str] = []
     for raw_line in train_jsonl.read_text(encoding="utf-8").splitlines():
@@ -208,6 +212,7 @@ def _pretruncate_dpo_rows(
             max_length=dpo_config.dpo.max_length,
             max_prompt_length=dpo_config.dpo.max_prompt_length,
             max_completion_length=dpo_config.dpo.max_completion_length,
+            eos_token_id=eos_token_id,
             prompt_trim_side=dpo_config.dpo.prompt_trim_side,
         )
         if truncated.collapsed:
