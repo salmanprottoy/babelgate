@@ -231,12 +231,68 @@ def test_load_hf_tokenizer_from_json_validation_and_stub(
     fake_tokenizers.Tokenizer = _StubFastTokenizer  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "tokenizers", fake_tokenizers)
 
-    tok = load_hf_tokenizer_from_json("Qwen/Qwen3-8B", valid_rev, cache_dir=tmp_path)
+    tok = load_hf_tokenizer_from_json(
+        "Qwen/Qwen3-8B",
+        valid_rev,
+        cache_dir=tmp_path,
+        expected_sha256=expected_sha,
+    )
     assert tok.name_or_path == "Qwen/Qwen3-8B"
     assert tok.encode("hello world") == [100, 101]
     assert tok.encode("hello world", add_special_tokens=True) == [100, 101, 2]
     assert tok.revision == valid_rev
     assert tok.tokenizer_json_sha256 == expected_sha
+
+    # Cached file fails loudly when expected_sha256 does not match.
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        load_hf_tokenizer_from_json(
+            "Qwen/Qwen3-8B",
+            valid_rev,
+            cache_dir=tmp_path,
+            expected_sha256="0" * 64,
+        )
+
+    # Fresh download fails loudly and never writes mismatched bytes to cache.
+    dl_dir = tmp_path / "fresh_dl"
+
+    class _MockBytesResp(io.BytesIO):
+        def __enter__(self) -> _MockBytesResp:
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            self.close()
+
+    monkeypatch.setattr(
+        "babelgate.data.tokenizer_fertility.safe_urlopen",
+        lambda request, timeout=60: _MockBytesResp(b'{"tampered": true}'),
+    )
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        load_hf_tokenizer_from_json(
+            "Qwen/Qwen3-8B",
+            valid_rev,
+            cache_dir=dl_dir,
+            expected_sha256=expected_sha,
+        )
+    assert not (dl_dir / f"Qwen__Qwen3-8B__{valid_rev[:12]}" / "tokenizer.json").exists()
+
+    # Redirect handler strips Authorization cross-host, keeps it same-host.
+    from babelgate.data.tokenizer_fertility import _AuthStrippingRedirectHandler
+
+    handler = _AuthStrippingRedirectHandler()
+    req = urllib.request.Request(
+        "https://huggingface.co/Qwen/Qwen3-8B/resolve/main/tokenizer.json",
+        headers={"Authorization": "Bearer hf_secret"},
+    )
+    cross = handler.redirect_request(
+        req, None, 302, "Found", {}, "https://cas-bridge.xethub.hf.co/obj"
+    )
+    assert cross is not None
+    assert cross.get_header("Authorization") is None
+    same = handler.redirect_request(
+        req, None, 302, "Found", {}, "https://huggingface.co/other/path"
+    )
+    assert same is not None
+    assert same.get_header("Authorization") == "Bearer hf_secret"
 
     monkeypatch.setitem(sys.modules, "tokenizers", None)
     with pytest.raises(RuntimeError, match="uv sync --extra hf"):
@@ -266,7 +322,7 @@ def test_fetch_belebele_samples_validation_and_mock(monkeypatch: pytest.MonkeyPa
         }
         return _MockResponse(json.dumps(payload).encode("utf-8"))
 
-    monkeypatch.setattr(urllib.request, "urlopen", _fake_urlopen)
+    monkeypatch.setattr("babelgate.data.tokenizer_fertility.safe_urlopen", _fake_urlopen)
     samples = fetch_belebele_samples(("en", "fi"), samples_per_language=2)
     assert samples == {
         "en": ["First sample passage.", "Second sample passage."],

@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from babelgate.data.decontamination import DecontaminationReport, decontaminate_records
 from babelgate.data.tokenizer_fertility import (
@@ -21,6 +22,7 @@ from babelgate.data.tokenizer_fertility import (
 )
 
 IGNORE_INDEX: int = -100
+_HEX40_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 
 LanguageCode = Literal["en", "fi", "bn"]
 
@@ -127,6 +129,7 @@ class BaseModelContract(BaseModel):
     repo_id: str
     revision_sha: str
     tokenizer_sha: str
+    tokenizer_json_sha256: str | None = None
 
 
 class DecodingContract(BaseModel):
@@ -170,24 +173,24 @@ class ComparatorContract(BaseModel):
     comparator_tokenizer_repo_id: str
     comparator_tokenizer_revision_sha: str | None = None
     comparator_tokenizer_sha: str | None = None
+    comparator_tokenizer_json_sha256: str | None = None
     decoding: DecodingContract
     languages: list[str]
     benchmarks: list[str]
+    deferred_benchmarks: list[str] = Field(default_factory=list)
     sequence_budgets: SequenceBudgets
     release_thresholds: ReleaseThresholds
 
     def has_pinned_revisions(self) -> bool:
-        """Return True when both model and tokenizer revisions are pinned concrete SHAs."""
-        for value in (self.base_model.revision_sha, self.base_model.tokenizer_sha):
-            stripped = value.strip()
-            if (
-                not stripped
-                or "<" in stripped
-                or ">" in stripped
-                or stripped.upper() in {"TODO", "TBD", "PLACEHOLDER"}
-            ):
-                return False
-        return True
+        """Return True when base (and optional comparator) revisions are strict 40-hex SHAs."""
+        required_shas = [self.base_model.revision_sha, self.base_model.tokenizer_sha]
+        for optional_sha in (
+            self.comparator_tokenizer_revision_sha,
+            self.comparator_tokenizer_sha,
+        ):
+            if optional_sha is not None:
+                required_shas.append(optional_sha)
+        return all(_HEX40_RE.match(value.strip()) for value in required_shas)
 
 
 class Gate0Report(BaseModel):
