@@ -1,4 +1,4 @@
-.PHONY: sync lint typecheck test check gate0-smoke fertility-audit curate-offline ci-local clean
+.PHONY: sync lint typecheck test check gate0-smoke fertility-audit curate-offline model-card model-card-check helm-lint ci-local clean
 
 PYTHON_VERSION ?= 3.12
 UV ?= uv
@@ -26,7 +26,17 @@ fertility-audit:
 curate-offline:
 	$(UV) run python -m babelgate.data.curate_datasets --mode offline-fixture --output-report /tmp/gate0_offline_curation.json
 
-ci-local: check gate0-smoke fertility-audit curate-offline
+model-card:
+	$(UV) run python -m babelgate.reporting.build_model_card --output docs/MODEL_CARD.md
+
+model-card-check:
+	$(UV) run python -m babelgate.reporting.build_model_card --check --output docs/MODEL_CARD.md
+
+helm-lint:
+	helm lint infra/helm/babelgate-vllm
+	helm lint infra/helm/babelgate-vllm --set serviceMonitor.enabled=true
+
+ci-local: check gate0-smoke fertility-audit curate-offline model-card-check helm-lint
 
 clean:
 	rm -rf .pytest_cache .mypy_cache .ruff_cache build dist
