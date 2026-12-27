@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
+import io
 import json
 import subprocess
 import sys
 import types
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +19,9 @@ from babelgate.data.tokenizer_fertility import (
     audit_tokenizer_fertility,
     compare_tokenizers,
     count_words,
+    fetch_belebele_samples,
     load_hf_tokenizer,
+    load_hf_tokenizer_from_json,
 )
 
 
@@ -185,3 +190,85 @@ def test_compare_tokenizers_and_offline_cli(
     assert stdout_payload["offline:english_centric"]["status"] == "WARN"
     assert "bn" in stdout_payload["offline:english_centric"]["blowup_languages"]
     assert stdout_payload["offline:multilingual_balanced"]["status"] == "PASS"
+
+
+def test_load_hf_tokenizer_from_json_validation_and_stub(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    valid_rev = "b968826d9c46dd6066d109eabc6255188de91218"
+    with pytest.raises(ValueError, match="repo_id"):
+        load_hf_tokenizer_from_json("../evil/repo", valid_rev, cache_dir=tmp_path)
+    with pytest.raises(ValueError, match="repo_id"):
+        load_hf_tokenizer_from_json("no-slash", valid_rev, cache_dir=tmp_path)
+    with pytest.raises(ValueError, match="revision"):
+        load_hf_tokenizer_from_json("Qwen/Qwen3-8B", "main/../../x", cache_dir=tmp_path)
+
+    # Pre-populate cache so zero network calls occur.
+    cached_dir = tmp_path / f"Qwen__Qwen3-8B__{valid_rev[:12]}"
+    cached_dir.mkdir(parents=True)
+    raw_bytes = b'{"model": {"type": "BPE"}}'
+    (cached_dir / "tokenizer.json").write_bytes(raw_bytes)
+    expected_sha = hashlib.sha256(raw_bytes).hexdigest()
+
+    class _StubEncoding:
+        def __init__(self, ids: list[int]) -> None:
+            self.ids = ids
+
+    class _StubFastTokenizer:
+        @staticmethod
+        def from_file(path: str) -> _StubFastTokenizer:
+            assert Path(path) == cached_dir / "tokenizer.json"
+            return _StubFastTokenizer()
+
+        def encode(self, text: str, *, add_special_tokens: bool = False) -> _StubEncoding:
+            ids = [100 + i for i, _ in enumerate(text.split())]
+            if add_special_tokens:
+                ids.append(2)
+            return _StubEncoding(ids)
+
+    fake_tokenizers = types.ModuleType("tokenizers")
+    fake_tokenizers.Tokenizer = _StubFastTokenizer  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "tokenizers", fake_tokenizers)
+
+    tok = load_hf_tokenizer_from_json("Qwen/Qwen3-8B", valid_rev, cache_dir=tmp_path)
+    assert tok.name_or_path == "Qwen/Qwen3-8B"
+    assert tok.encode("hello world") == [100, 101]
+    assert tok.encode("hello world", add_special_tokens=True) == [100, 101, 2]
+    assert tok.revision == valid_rev
+    assert tok.tokenizer_json_sha256 == expected_sha
+
+    monkeypatch.setitem(sys.modules, "tokenizers", None)
+    with pytest.raises(RuntimeError, match="uv sync --extra hf"):
+        load_hf_tokenizer_from_json("Qwen/Qwen3-8B", valid_rev, cache_dir=tmp_path)
+
+
+def test_fetch_belebele_samples_validation_and_mock(monkeypatch: pytest.MonkeyPatch) -> None:
+    with pytest.raises(ValueError, match="samples_per_language"):
+        fetch_belebele_samples(("en",), samples_per_language=0)
+    with pytest.raises(ValueError, match="Unsupported Belebele"):
+        fetch_belebele_samples(("de",), samples_per_language=2)
+
+    class _MockResponse(io.BytesIO):
+        def __enter__(self) -> _MockResponse:
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            self.close()
+
+    def _fake_urlopen(request: urllib.request.Request, timeout: int = 30) -> _MockResponse:
+        assert "facebook%2Fbelebele" in request.full_url
+        payload = {
+            "rows": [
+                {"row": {"flores_passage": "First sample passage."}},
+                {"row": {"flores_passage": "Second sample passage."}},
+            ]
+        }
+        return _MockResponse(json.dumps(payload).encode("utf-8"))
+
+    monkeypatch.setattr(urllib.request, "urlopen", _fake_urlopen)
+    samples = fetch_belebele_samples(("en", "fi"), samples_per_language=2)
+    assert samples == {
+        "en": ["First sample passage.", "Second sample passage."],
+        "fi": ["First sample passage.", "Second sample passage."],
+    }

@@ -1,0 +1,119 @@
+{
+  "evidence_type": "real_hf_tokenizer",
+  "source_dataset": "facebook/belebele",
+  "samples_per_language": {
+    "en": 200,
+    "fi": 200,
+    "bn": 200
+  },
+  "tokenizer_revisions": {
+    "Qwen/Qwen3-8B": {
+      "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+      "tokenizer_json_sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+    },
+    "unsloth/gemma-3-4b-it": {
+      "revision": "bf46152c47f5dd20b896357cb51abc4c03b8ee8c",
+      "tokenizer_json_sha256": "4667f2089529e8e7657cfb6d1c19910ae71ff5f28aa7ab2ff2763330affad795"
+    }
+  },
+  "reports": {
+    "Qwen/Qwen3-8B": {
+      "tokenizer_name": "Qwen/Qwen3-8B",
+      "max_seq_len": 2048,
+      "blowup_threshold_ratio": 3.0,
+      "languages": {
+        "en": {
+          "language": "en",
+          "sample_count": 200,
+          "total_words": 16890,
+          "total_tokens": 20790,
+          "tokens_per_word": 1.2309,
+          "p50_tokens": 100.0,
+          "p95_tokens": 175.15,
+          "max_tokens": 201,
+          "truncation_risk_count": 0,
+          "truncation_risk_rate": 0.0,
+          "fertility_ratio_vs_en": 1.0
+        },
+        "fi": {
+          "language": "fi",
+          "sample_count": 200,
+          "total_words": 12205,
+          "total_tokens": 42189,
+          "tokens_per_word": 3.4567,
+          "p50_tokens": 212.0,
+          "p95_tokens": 379.0,
+          "max_tokens": 415,
+          "truncation_risk_count": 0,
+          "truncation_risk_rate": 0.0,
+          "fertility_ratio_vs_en": 2.8083
+        },
+        "bn": {
+          "language": "bn",
+          "sample_count": 200,
+          "total_words": 13726,
+          "total_tokens": 99935,
+          "tokens_per_word": 7.2807,
+          "p50_tokens": 475.0,
+          "p95_tokens": 749.1,
+          "max_tokens": 968,
+          "truncation_risk_count": 0,
+          "truncation_risk_rate": 0.0,
+          "fertility_ratio_vs_en": 5.9149
+        }
+      },
+      "blowup_languages": [
+        "bn"
+      ],
+      "status": "WARN"
+    },
+    "unsloth/gemma-3-4b-it": {
+      "tokenizer_name": "unsloth/gemma-3-4b-it",
+      "max_seq_len": 2048,
+      "blowup_threshold_ratio": 3.0,
+      "languages": {
+        "en": {
+          "language": "en",
+          "sample_count": 200,
+          "total_words": 16890,
+          "total_tokens": 20386,
+          "tokens_per_word": 1.207,
+          "p50_tokens": 99.0,
+          "p95_tokens": 176.0,
+          "max_tokens": 204,
+          "truncation_risk_count": 0,
+          "truncation_risk_rate": 0.0,
+          "fertility_ratio_vs_en": 1.0
+        },
+        "fi": {
+          "language": "fi",
+          "sample_count": 200,
+          "total_words": 12205,
+          "total_tokens": 34633,
+          "tokens_per_word": 2.8376,
+          "p50_tokens": 170.5,
+          "p95_tokens": 295.0,
+          "max_tokens": 330,
+          "truncation_risk_count": 0,
+          "truncation_risk_rate": 0.0,
+          "fertility_ratio_vs_en": 2.351
+        },
+        "bn": {
+          "language": "bn",
+          "sample_count": 200,
+          "total_words": 13726,
+          "total_tokens": 23354,
+          "tokens_per_word": 1.7014,
+          "p50_tokens": 114.0,
+          "p95_tokens": 186.1,
+          "max_tokens": 219,
+          "truncation_risk_count": 0,
+          "truncation_risk_rate": 0.0,
+          "fertility_ratio_vs_en": 1.4097
+        }
+      },
+      "blowup_languages": [],
+      "status": "PASS"
+    }
+  }
+}

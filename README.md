@@ -2,7 +2,7 @@
 
 > Evidence-gated multilingual LLM post-training (`en` / `fi` / `bn`) and `vLLM` serving benchmark harness.
 
-**Status:** Milestone M0 (Local CPU, €0) complete; Milestones M1–M5 pending (M2–M5 pending GPU execution).  
+**Status:** Milestones M0 & M1 (local CPU, GitHub Actions CI, pinned HF Hub SHAs, real tokenizer fertility audit, and real dataset curation + Gate 0 preflight) complete; Milestones M2–M5 pending GPU execution.  
 **License:** [Apache-2.0](LICENSE) | **Python:** 3.12 (pinned via `uv`)
 
 BabelGate closes the gap between ad-hoc fine-tuning notebooks and reproducible open-weight releases. It enforces sequential quality gates—**Preflight (Gate 0) → Smoke (Gate 1) → Signal (Gate 2) → Controlled Release (Gate 3)**—under a frozen comparator contract before promoting any adapted checkpoint or publishing serving claims.
@@ -36,13 +36,12 @@ make gate0-smoke
 
 # 5. Run offline tokenizer fertility comparison fixture
 make fertility-audit
+
+# 6. Run offline curation + Gate 0 verification (or run all via `make ci-local`)
+make curate-offline
 ```
 
-Optional extras (`hf` for `transformers`/`tokenizers`, `train` for `torch`/`trl`/`peft`/`datasets`/`mlflow`) are declared in `pyproject.toml` and are not required for M0 CPU verification.
-
-### GPU Execution (M2–M5)
-
-Milestones M0–M1 run locally on CPU (€0). GPU milestones M2–M5 (`Qwen3-8B` QLoRA SFT/DPO, `vLLM`, `lm-eval[vllm]`, and `GuideLLM` sweeps) can run on **Google Colab Pro** (L4 24GB / A100 runtimes, drawing from monthly compute units) or any single 16GB–24GB+ CUDA GPU. Keep `HF_TOKEN` out of notebooks and commits (use Colab Secrets / environment variables), and archive only verified JSON artifacts under `artifacts/`—never commit weights or raw checkpoints.
+Optional extras (`hf` for `transformers`/`tokenizers`, `train` for `torch`/`trl`/`peft`/`datasets`/`mlflow`) are declared in `pyproject.toml` and are not required for default CPU verification. To re-run the real HF Hub fertility audit without modifying `uv.lock`, pass `--no-sync --with tokenizers` to `uv run`.
 
 ---
 
@@ -70,19 +69,21 @@ Open en/fi/bn Corpora
 
 ```text
 babelgate/
+├── .github/workflows/
+│   └── preflight-and-ci.yml        # M1 CPU CI (ruff, mypy, pytest, offline Gate 0 & fertility)
 ├── configs/
-│   ├── comparator_contract.yaml    # Frozen base/tokenizer contract (placeholder SHAs until M2)
+│   ├── comparator_contract.yaml    # Frozen contract with pinned Qwen3-8B & Gemma-3-4B-it SHAs
 │   ├── sft_qwen3_8b.yaml           # QLoRA SFT configuration
 │   └── dpo_qwen3_8b.yaml           # DPO response-preserving truncation configuration
 ├── src/babelgate/
-│   ├── data/                       # M0 active: tokenizer_fertility.py, decontamination.py, gate0_preflight.py
+│   ├── data/                       # M0–M1 active: tokenizer_fertility.py, decontamination.py, gate0_preflight.py, curate_datasets.py
 │   ├── train/                      # Planned M3–M4 (package stub only)
 │   ├── eval/                       # Planned M2–M5 (package stub only)
 │   └── reporting/                  # Planned M5 (package stub only)
-├── tests/                          # 23 deterministic CPU unit tests
+├── tests/                          # 30 deterministic CPU unit tests (zero network)
 ├── artifacts/
-│   ├── gate_records/               # m0_offline_preflight.json (offline fixture)
-│   └── benchmarks/                 # Empty until GPU runs in M2–M5
+│   ├── gate_records/               # m0_offline_preflight.json (offline fixture) + gate0_report.json (real Hub)
+│   └── benchmarks/                 # tokenizer_fertility_real.json (real HF tokenizers on Belebele)
 ├── docs/adr/                       # Standalone ADRs 0001–0004
 ├── CONTEXT.md                      # Pure domain glossary
 ├── CONTRIBUTING.md                 # Setup, verification matrix, PR checklist
@@ -91,43 +92,71 @@ babelgate/
 
 ---
 
-## Measured M0 CPU Verification
+## Measured M0 & M1 Verification (CPU + Real HF Hub)
 
-All checks below were executed locally on **Python 3.12.13** with zero network calls and zero GPU usage.
+All automated checks below were executed on **Python 3.12.13** with zero GPU usage.
 
 | Check | Command | Measured Result | Evidence Type |
 | --- | --- | --- | --- |
 | Lint | `uv run ruff check .` | `All checks passed!` | Local CPU |
-| Strict type check | `uv run mypy src` | `Success: no issues found in 8 source files` | Local CPU |
-| Unit test suite | `uv run pytest -v` | `23 passed` | Local CPU (no network) |
-| Gate 0 preflight | `make gate0-smoke` | `status: PASS`, `prompt_mask_fraction: 1.0`, `collapsed_pair_fraction: 0.0`, `contaminated_rows: 0`, `revisions_pinned: false` | **Offline fixture** (`artifacts/gate_records/m0_offline_preflight.json`) |
-| Tokenizer fertility check | `make fertility-audit` | Exit `0`; see offline fixture table below | **Offline fixture** (`OfflineMultilingualTokenizer`) |
-
-### Offline Fixture Tokenizer Fertility Summary
-
-> **Note:** The values below come from the deterministic CPU test fixture `OfflineMultilingualTokenizer` (4 sample sentences per language, `max_seq_len=2048`, `blowup_threshold_ratio=3.0`). They are **not** real `Qwen/Qwen3-8B` or `google/gemma-3-4b-it` tokenizer measurements.
-
-| Fixture Profile | Language | Samples | Words | Tokens | Tokens / Word | Ratio vs `en` | Status |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| `offline:english_centric` | `en` | 4 | 47 | 63 | `1.3404` | `1.0000` | `PASS` |
-| `offline:english_centric` | `fi` | 4 | 31 | 85 | `2.7419` | `2.0456` | `PASS` |
-| `offline:english_centric` | `bn` | 4 | 42 | 249 | `5.9286` | `4.4229` | `WARN` (blowup) |
-| `offline:multilingual_balanced` | `en` | 4 | 47 | 58 | `1.234` | `1.0000` | `PASS` |
-| `offline:multilingual_balanced` | `fi` | 4 | 31 | 63 | `2.0323` | `1.6468` | `PASS` |
-| `offline:multilingual_balanced` | `bn` | 4 | 42 | 91 | `2.1667` | `1.7557` | `PASS` |
+| Strict type check | `uv run mypy src` | `Success: no issues found in 9 source files` | Local CPU |
+| Unit test suite | `uv run pytest -v` | `30 passed` | Local CPU (no network) |
+| Offline Gate 0 smoke | `make gate0-smoke` | `status: PASS`, `prompt_mask_fraction: 1.0`, `collapsed_pair_fraction: 0.0`, `contaminated_rows: 0` | **Offline fixture** ([`m0_offline_preflight.json`](artifacts/gate_records/m0_offline_preflight.json)) |
+| Real tokenizer fertility | `tokenizer_fertility --hf-models ... --belebele-samples 200` | `Qwen3-8B` `WARN` (`bn` `5.9149x`), `Gemma-3-4B-it` `PASS` (`bn` `1.4097x`) | **Real HF tokenizers** ([`tokenizer_fertility_real.json`](artifacts/benchmarks/tokenizer_fertility_real.json)) |
+| Real Gate 0 curation | `curate_datasets --mode hub --require-pinned-revisions` | `status: PASS`, `revisions_pinned: true`, 450 SFT + 450 DPO, `prompt_mask_fraction: 1.0`, `collapsed_pair_fraction: 0.0`, `contaminated_rows: 0` | **Real HF Hub** ([`gate0_report.json`](artifacts/gate_records/gate0_report.json)) |
 
 ---
 
-## Pending Benchmarks (Not Yet Executed)
+## Real Tokenizer Fertility (`Qwen/Qwen3-8B` vs `unsloth/gemma-3-4b-it`)
+
+Measured via `tokenizers.Tokenizer.from_file` (zero `pickle`, zero `trust_remote_code`) on the **first 200 `facebook/belebele` test passages per language** (not the training distribution; `max_seq_len=2048`, `blowup_threshold_ratio=3.0`). Source: [`artifacts/benchmarks/tokenizer_fertility_real.json`](artifacts/benchmarks/tokenizer_fertility_real.json) (`evidence_type: "real_hf_tokenizer"`).
+
+| Model Tokenizer | Pinned Revision SHA | `tokenizer.json` SHA-256 |
+| --- | --- | --- |
+| `Qwen/Qwen3-8B` | `b968826d9c46dd6066d109eabc6255188de91218` | `aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4` |
+| `unsloth/gemma-3-4b-it` | `bf46152c47f5dd20b896357cb51abc4c03b8ee8c` | `4667f2089529e8e7657cfb6d1c19910ae71ff5f28aa7ab2ff2763330affad795` |
+
+| Model Tokenizer | Language | Samples | Words | Tokens | Tokens / Word | p50 / p95 / max Tokens | Ratio vs `en` | Status |
+| --- | --- | ---: | ---: | ---: | ---: | --- | ---: | --- |
+| `Qwen/Qwen3-8B` | `en` | 200 | 16890 | 20790 | `1.2309` | `100.0` / `175.15` / `201` | `1.0000` | `PASS` |
+| `Qwen/Qwen3-8B` | `fi` | 200 | 12205 | 42189 | `3.4567` | `212.0` / `379.0` / `415` | `2.8083` | `PASS` |
+| `Qwen/Qwen3-8B` | `bn` | 200 | 13726 | 99935 | `7.2807` | `475.0` / `749.1` / `968` | `5.9149` | `WARN` (blowup) |
+| `unsloth/gemma-3-4b-it` | `en` | 200 | 16890 | 20386 | `1.207` | `99.0` / `176.0` / `204` | `1.0000` | `PASS` |
+| `unsloth/gemma-3-4b-it` | `fi` | 200 | 12205 | 34633 | `2.8376` | `170.5` / `295.0` / `330` | `2.3510` | `PASS` |
+| `unsloth/gemma-3-4b-it` | `bn` | 200 | 13726 | 23354 | `1.7014` | `114.0` / `186.1` / `219` | `1.4097` | `PASS` |
+
+`Qwen/Qwen3-8B` hits **`5.9149x`** Bangla fertility relative to English (`WARN` blowup, `7.2807` tok/word) compared with **`1.4097x`** (`PASS`, `1.7014` tok/word) for `unsloth/gemma-3-4b-it`. This validates the need for the automated fertility audit and flags a concrete Bangla sequence-budget risk on `Qwen3-8B` ([ADR-0001](docs/adr/0001-base-model-selection-qwen3-8b.md)), reinforcing why response-preserving truncation and `Gemma-3` comparison remain essential.
+
+---
+
+## M1 Real Gate 0 Dataset Curation
+
+Executed against pinned HF Hub datasets and the real `Qwen/Qwen3-8B` tokenizer (`evidence_type: "real_hub"`). Full provenance and audit output are archived in [`artifacts/gate_records/gate0_report.json`](artifacts/gate_records/gate0_report.json); curated JSONL splits live locally in gitignored `artifacts/local/curated/`.
+
+- **Overall gate status:** `PASS` (`revisions_pinned: true`, `blocking_reasons: []`)
+- **SFT label-mask audit (450 rows; 150 `en` / 150 `fi` / 150 `bn`):** `prompt_mask_fraction: 1.0` (`50493`/`50493` prompt tokens masked, `132745`/`132745` completion tokens supervised, 0 violations)
+- **DPO truncation audit (450 pairs; 150 `en` / 150 `fi` / 150 `bn`):** `collapsed_pair_fraction: 0.0` (0 collapsed out of 450)
+- **Deduplication & decontamination:** `duplicates_removed: 4`, `contaminated_rows_removed: 0`, `contaminated_rows: 0` against the **first 200 rows** of each available held-out eval split (**1,000 rows total**: `facebook/belebele` `200×3` + `CohereLabs/Global-MMLU` `200×2` for `en`/`bn`, not the full test sets; 13-gram + exact hash)
+- **Real-data fertility (`Qwen/Qwen3-8B`, 750 rows/lang):** `en` `1.4442` tok/word (`1.0x`), `fi` `3.479` tok/word (`2.409x`), `bn` `6.559` tok/word (`4.5417x`, `WARN` blowup, `truncation_risk_count: 3`, `max_tokens: 2268`)
+
+### Dataset Provenance & Availability Notes
+
+| Role | Repo ID | Pinned Revision SHA | Languages | Notes |
+| --- | --- | --- | --- | --- |
+| SFT | `CohereLabs/aya_dataset` | `f9ea04583f02a8f86404ff6c58bf75fe637df8a2` | `en`, `fi`, `bn` | Human-annotated multilingual instruction dataset (200 fetched/lang → 150 balanced/lang) |
+| DPO | `trl-lib/ultrafeedback_binarized` | `47124cb5778f5d50de1c7676a412828f3ea7c555` | `en` | English preference pairs (199 fetched → 150 balanced) |
+| DPO | `Finnish-NLP/ultrafeedback_deepl_sft_dpo_filtered` | `78ab7005e6731281bf662c7f0cfd99ad54ad4f1d` | `fi` | Public **DeepL-translated** Finnish UltraFeedback preference pairs |
+| DPO | `nthakur/multilingual-ultrafeedback-binarized-dpo-v0.1` | `c79b929d504f6c2d003d2c7fe00aa5ae37a001b7` | `bn` | Public **translated** Bangla UltraFeedback preference pairs |
+| Eval index | `facebook/belebele` | `c8e56b6fb6e58e7000e648ffb8828375ac7c059b` | `en`, `fi`, `bn` | Held-out reading comprehension split (200/lang) |
+| Eval index | `CohereLabs/Global-MMLU` | `0e619dbeb34206cd48705a1a0ea7fb21cae09993` | `en`, `bn` | Held-out MMLU split (200/lang; **no `fi` config exists**) |
+
+Unavailable eval sources documented honestly in `gate0_report.json`: `gsarti/flores_101` (HTTP 501 — not indexed for HF Datasets Server REST pagination), `facebook/flores` and `openlanguagedata/flores_plus` (gated, HTTP 401 without accepted terms / `HF_TOKEN`), and `CohereLabs/Global-MMLU (fi)` (no Finnish config).
+
+---
+
+## Pending GPU Benchmarks (Not Yet Executed)
 
 No GPU runs have been executed in this repository yet. All tables below remain placeholders until real artifact JSON files are archived under `artifacts/benchmarks/`.
-
-### Real Tokenizer Fertility (`Qwen3-8B` vs `Gemma-3-4B-it`)
-
-| Model Tokenizer | `en` tok/word | `fi` tok/word | `bn` tok/word | `bn`/`en` ratio |
-| --- | --- | --- | --- | --- |
-| `Qwen/Qwen3-8B` | Pending real-tokenizer run (HF Hub, CPU) | Pending real-tokenizer run (HF Hub, CPU) | Pending real-tokenizer run (HF Hub, CPU) | Pending real-tokenizer run (HF Hub, CPU) |
-| `google/gemma-3-4b-it` | Pending real-tokenizer run (HF Hub, CPU) | Pending real-tokenizer run (HF Hub, CPU) | Pending real-tokenizer run (HF Hub, CPU) | Pending real-tokenizer run (HF Hub, CPU) |
 
 ### Matched Quality (`Base` vs `SFT` vs `SFT+DPO`, `lm-eval[vllm]`)
 
@@ -147,14 +176,15 @@ No GPU runs have been executed in this repository yet. All tables below remain p
 
 ---
 
-## Known Limits (v0.1.0 / M0)
+## Known Limits (v0.1.0 / M1)
 
-- **Placeholder model/tokenizer SHAs:** `configs/comparator_contract.yaml` uses `<PIN_EXACT_HF_COMMIT_SHA>` and `<PIN_EXACT_TOKENIZER_SHA>` placeholders (`revisions_pinned: false` in `m0_offline_preflight.json`). Release-mode gating (`--require-pinned-revisions`) fails until real Hub commit SHAs are pinned.
-- **Milestones M1–M5 not yet built:** Dataset curation, QLoRA SFT/DPO trainers, Gate 3 `release_gate.py` (SHA-256 manifest + load probe), `lm-eval[vllm]` wrapper, `language_drift.py`, `GuideLLM` sweep scripts, `build_model_card.py`, `vLLM` Dockerfile, and Kubernetes GPU Helm chart are planned in [`plan.md`](plan.md) and not yet implemented.
-- **Offline fixture tokenizer is not a real tokenizer:** `OfflineMultilingualTokenizer` deterministically models higher Finnish/Bangla fragmentation for CPU testing only; it cannot substitute for `Qwen/Qwen3-8B` or `google/gemma-3-4b-it` fertility audits.
+- **Milestones M2–M5 not yet built or run:** QLoRA SFT/DPO trainers, Gate 3 `release_gate.py` (SHA-256 manifest + load probe), `lm-eval[vllm]` wrapper, `language_drift.py`, `GuideLLM` sweep scripts, `build_model_card.py`, `vLLM` Dockerfile, and Kubernetes GPU Helm chart are planned in [`plan.md`](plan.md) and pending subsequent milestones and GPU execution.
+- **Translated `fi`/`bn` DPO provenance:** Public ungated Finnish (`Finnish-NLP/ultrafeedback_deepl_sft_dpo_filtered`) and Bangla (`nthakur/multilingual-ultrafeedback-binarized-dpo-v0.1`) preference splits are machine-translated from UltraFeedback rather than natively authored; evaluate target-language naturalness closely at Gate 2.
+- **Sampled eval decontamination & missing `FLORES` / `Global-MMLU (fi)` coverage:** `contaminated_rows: 0` in `gate0_report.json` was checked against only the **first 200 rows** of each available split (`1,000` rows total across `facebook/belebele` `en`/`fi`/`bn` and `CohereLabs/Global-MMLU` `en`/`bn`), not the full test sets. `gsarti/flores_101` returned HTTP 501, `facebook/flores` and `openlanguagedata/flores_plus` are gated (HTTP 401), and `CohereLabs/Global-MMLU` has no `fi` config.
+- **Fertility sample scope:** The real tokenizer fertility audit evaluates the first 200 `facebook/belebele` test passages per language rather than the full training distribution (note that inside the curated `gate0_report.json` batch itself, `Qwen/Qwen3-8B` still shows `bn` blowup at `4.5417x` and `truncation_risk_count: 3`).
 - **Lexical decontamination only:** Exact-hash and 13-gram matching catch verbatim and contiguous phrasing overlap, not semantic paraphrases or translated leakage.
-- **CPU-only default install:** `transformers`, `tokenizers`, `torch`, `trl`, `peft`, `datasets`, and `mlflow` are optional extras (`hf`, `train`) and were not installed or exercised during M0 verification.
-- **No CI workflow yet:** `.github/workflows/preflight-and-ci.yml` and automated SCA/secret scanning are scheduled for follow-up milestones (see [`SECURITY.md`](SECURITY.md#known-security-gaps-v010--m0)).
+- **Optional `hf` / `train` dependencies:** `uv.lock` keeps default installs lightweight (CPU only). `transformers`, `tokenizers`, `torch`, `trl`, `peft`, `datasets`, and `mlflow` stay in optional extras; real M1 tokenizer fertility ran via `uv run --no-sync --with tokenizers`.
+- **Offline CI only:** `.github/workflows/preflight-and-ci.yml` runs deterministic offline CPU checks (no Hub network calls, no GPU, and no automated `pip-audit`/secret-scanning gate yet; see [`SECURITY.md`](SECURITY.md#known-security-gaps-v010--m1)).
 
 ---
 

@@ -1,9 +1,11 @@
 contract_version: "1.0"
 base_model:
   repo_id: "Qwen/Qwen3-8B"
-  revision_sha: "<PIN_EXACT_HF_COMMIT_SHA>"
-  tokenizer_sha: "<PIN_EXACT_TOKENIZER_SHA>"
-comparator_tokenizer_repo_id: "google/gemma-3-4b-it"
+  revision_sha: "b968826d9c46dd6066d109eabc6255188de91218"
+  tokenizer_sha: "cd71f61a15a522601badb3dc960d800d9cb3766c"
+comparator_tokenizer_repo_id: "unsloth/gemma-3-4b-it"
+comparator_tokenizer_revision_sha: "bf46152c47f5dd20b896357cb51abc4c03b8ee8c"
+comparator_tokenizer_sha: "29401f984828a18bb09a6128d437c6766785eb66"
 decoding:
   temperature: 0.0
   top_p: 1.0

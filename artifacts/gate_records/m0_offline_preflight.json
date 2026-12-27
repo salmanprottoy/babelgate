@@ -2,7 +2,7 @@
   "gate": "preflight",
   "contract_version": "1.0",
   "base_model_repo_id": "Qwen/Qwen3-8B",
-  "revisions_pinned": false,
+  "revisions_pinned": true,
   "tokenizer_name": "offline:english_centric",
   "sft_label_mask_audit": {
     "example_count": 3,

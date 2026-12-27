@@ -1,4 +1,4 @@
-.PHONY: sync lint typecheck test check gate0-smoke fertility-audit clean
+.PHONY: sync lint typecheck test check gate0-smoke fertility-audit curate-offline ci-local clean
 
 PYTHON_VERSION ?= 3.12
 UV ?= uv
@@ -22,6 +22,11 @@ gate0-smoke:
 
 fertility-audit:
 	$(UV) run python -m babelgate.data.tokenizer_fertility --offline-fixture
+
+curate-offline:
+	$(UV) run python -m babelgate.data.curate_datasets --mode offline-fixture --output-report /tmp/gate0_offline_curation.json
+
+ci-local: check gate0-smoke fertility-audit curate-offline
 
 clean:
 	rm -rf .pytest_cache .mypy_cache .ruff_cache build dist

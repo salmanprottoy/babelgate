@@ -6,13 +6,25 @@ import argparse
 import hashlib
 import json
 import math
+import os
+import re
 import sys
 import unicodedata
+import urllib.parse
+import urllib.request
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict
+
+BELEBELE_CONFIGS: dict[str, str] = {
+    "en": "eng_Latn",
+    "fi": "fin_Latn",
+    "bn": "ben_Beng",
+}
+_SAFE_REPO_RE = re.compile(r"^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$")
+_SAFE_REV_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 
 VocabProfile = Literal["english_centric", "multilingual_balanced"]
 
@@ -353,6 +365,146 @@ def compare_tokenizers(
     }
 
 
+class _TokenizersJsonAdapter:
+    """Thin adapter exposing a ``tokenizers.Tokenizer`` loaded from ``tokenizer.json``."""
+
+    def __init__(
+        self,
+        backend: Any,
+        *,
+        name_or_path: str,
+        revision: str,
+        tokenizer_json_sha256: str,
+    ) -> None:
+        self._backend = backend
+        self._name_or_path = name_or_path
+        self.revision = revision
+        self.tokenizer_json_sha256 = tokenizer_json_sha256
+
+    @property
+    def name_or_path(self) -> str:
+        return self._name_or_path
+
+    def encode(self, text: str, *, add_special_tokens: bool = False) -> list[int]:
+        encoding = self._backend.encode(text, add_special_tokens=add_special_tokens)
+        return [int(token_id) for token_id in encoding.ids]
+
+
+def _validate_hf_ref(repo_id: str, revision: str) -> None:
+    if not _SAFE_REPO_RE.match(repo_id) or ".." in repo_id:
+        raise ValueError(f"Invalid Hugging Face repo_id: {repo_id!r}")
+    if not _SAFE_REV_RE.match(revision) or ".." in revision:
+        raise ValueError(f"Invalid Hugging Face revision: {revision!r}")
+
+
+def load_hf_tokenizer_from_json(
+    repo_id: str,
+    revision: str,
+    *,
+    cache_dir: Path | None = None,
+) -> TokenizerLike:
+    """Download ``tokenizer.json`` at a pinned revision and load via ``tokenizers``.
+
+    Avoids ``pickle`` and ``trust_remote_code`` entirely. Respects optional ``HF_TOKEN``.
+    """
+    _validate_hf_ref(repo_id, revision)
+    try:
+        from tokenizers import Tokenizer  # type: ignore[import-not-found]
+    except ImportError as exc:
+        raise RuntimeError(
+            "The 'tokenizers' package is required for load_hf_tokenizer_from_json(). "
+            "Install with: uv sync --extra hf (or run via uv run --with tokenizers)."
+        ) from exc
+
+    base_cache = cache_dir if cache_dir is not None else Path(".cache/babelgate/tokenizers")
+    safe_dir = base_cache / f"{repo_id.replace('/', '__')}__{revision[:12]}"
+    local_path = safe_dir / "tokenizer.json"
+
+    if not local_path.exists():
+        safe_dir.mkdir(parents=True, exist_ok=True)
+        url = f"https://huggingface.co/{repo_id}/resolve/{revision}/tokenizer.json"
+        headers = {"User-Agent": "babelgate/0.1.0"}
+        hf_token = os.environ.get("HF_TOKEN", "").strip()
+        if hf_token:
+            headers["Authorization"] = f"Bearer {hf_token}"
+        request = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(request, timeout=60) as response:
+            payload: bytes = response.read()
+        local_path.write_bytes(payload)
+    else:
+        payload = local_path.read_bytes()
+
+    digest = hashlib.sha256(payload).hexdigest()
+    backend = Tokenizer.from_file(str(local_path))
+    return _TokenizersJsonAdapter(
+        backend,
+        name_or_path=repo_id,
+        revision=revision,
+        tokenizer_json_sha256=digest,
+    )
+
+
+def fetch_belebele_samples(
+    languages: Sequence[str] = ("en", "fi", "bn"),
+    *,
+    samples_per_language: int = 200,
+) -> dict[str, list[str]]:
+    """Fetch held-out passages from ``facebook/belebele`` via HF Datasets Server REST API."""
+    if samples_per_language < 1:
+        raise ValueError(f"samples_per_language must be >= 1, got {samples_per_language}")
+
+    samples_by_language: dict[str, list[str]] = {}
+    headers = {"User-Agent": "babelgate/0.1.0"}
+    hf_token = os.environ.get("HF_TOKEN", "").strip()
+    if hf_token:
+        headers["Authorization"] = f"Bearer {hf_token}"
+
+    for lang in languages:
+        config = BELEBELE_CONFIGS.get(lang)
+        if config is None:
+            raise ValueError(f"Unsupported Belebele language code: {lang!r}")
+        collected: list[str] = []
+        offset = 0
+        while len(collected) < samples_per_language:
+            batch_len = min(100, samples_per_language - len(collected))
+            params = urllib.parse.urlencode(
+                {
+                    "dataset": "facebook/belebele",
+                    "config": config,
+                    "split": "test",
+                    "offset": offset,
+                    "length": batch_len,
+                }
+            )
+            url = f"https://datasets-server.huggingface.co/rows?{params}"
+            request = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(request, timeout=30) as response:
+                data = json.loads(response.read().decode("utf-8"))
+            rows = data.get("rows", [])
+            if not rows:
+                break
+            for item in rows:
+                passage = str(item.get("row", {}).get("flores_passage", "")).strip()
+                if passage:
+                    collected.append(passage)
+            offset += len(rows)
+            if len(rows) < batch_len:
+                break
+        samples_by_language[lang] = collected[:samples_per_language]
+
+    return samples_by_language
+
+
+def _parse_model_spec(spec: str) -> tuple[str, str]:
+    if "@" not in spec:
+        raise ValueError(
+            f"Expected pinned model spec '<repo_id>@<revision_sha>', got {spec!r}"
+        )
+    repo_id, revision = spec.split("@", 1)
+    _validate_hf_ref(repo_id, revision)
+    return repo_id, revision
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Audit multilingual tokenizer fertility across en, fi, and bn."
@@ -361,6 +513,18 @@ def _build_parser() -> argparse.ArgumentParser:
         "--offline-fixture",
         action="store_true",
         help="Compare deterministic offline english_centric vs multilingual_balanced fixtures.",
+    )
+    parser.add_argument(
+        "--hf-models",
+        nargs="+",
+        default=None,
+        help="Pinned Hugging Face specs '<repo_id>@<revision_sha>' for real tokenizer audits.",
+    )
+    parser.add_argument(
+        "--belebele-samples",
+        type=int,
+        default=200,
+        help="Number of facebook/belebele passages per language (used with --hf-models).",
     )
     parser.add_argument(
         "--max-seq-len",
@@ -387,20 +551,50 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
 
-    if not args.offline_fixture:
-        parser.error("Specify --offline-fixture for CPU-only execution.")
+    if args.offline_fixture:
+        tokenizers: list[TokenizerLike] = [
+            OfflineMultilingualTokenizer(vocab_profile="english_centric"),
+            OfflineMultilingualTokenizer(vocab_profile="multilingual_balanced"),
+        ]
+        reports = compare_tokenizers(
+            tokenizers,
+            DEFAULT_OFFLINE_SAMPLES,
+            max_seq_len=args.max_seq_len,
+            blowup_threshold_ratio=args.blowup_threshold,
+        )
+        payload: dict[str, Any] = {name: report.model_dump() for name, report in reports.items()}
+    elif args.hf_models:
+        specs = [_parse_model_spec(raw) for raw in args.hf_models]
+        loaded_tokenizers: list[TokenizerLike] = []
+        tokenizer_revisions: dict[str, dict[str, str]] = {}
+        for repo_id, revision in specs:
+            tok = load_hf_tokenizer_from_json(repo_id, revision)
+            loaded_tokenizers.append(tok)
+            sha256 = str(getattr(tok, "tokenizer_json_sha256", ""))
+            tokenizer_revisions[repo_id] = {
+                "revision": revision,
+                "tokenizer_json_sha256": sha256,
+            }
+        samples = fetch_belebele_samples(
+            ("en", "fi", "bn"),
+            samples_per_language=args.belebele_samples,
+        )
+        reports = compare_tokenizers(
+            loaded_tokenizers,
+            samples,
+            max_seq_len=args.max_seq_len,
+            blowup_threshold_ratio=args.blowup_threshold,
+        )
+        payload = {
+            "evidence_type": "real_hf_tokenizer",
+            "source_dataset": "facebook/belebele",
+            "samples_per_language": {lang: len(rows) for lang, rows in samples.items()},
+            "tokenizer_revisions": tokenizer_revisions,
+            "reports": {name: report.model_dump() for name, report in reports.items()},
+        }
+    else:
+        parser.error("Specify either --offline-fixture or --hf-models.")
 
-    tokenizers = [
-        OfflineMultilingualTokenizer(vocab_profile="english_centric"),
-        OfflineMultilingualTokenizer(vocab_profile="multilingual_balanced"),
-    ]
-    reports = compare_tokenizers(
-        tokenizers,
-        DEFAULT_OFFLINE_SAMPLES,
-        max_seq_len=args.max_seq_len,
-        blowup_threshold_ratio=args.blowup_threshold,
-    )
-    payload = {name: report.model_dump() for name, report in reports.items()}
     serialized = json.dumps(payload, indent=2, ensure_ascii=False)
     if args.output is not None:
         args.output.parent.mkdir(parents=True, exist_ok=True)

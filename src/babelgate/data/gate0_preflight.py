@@ -168,6 +168,8 @@ class ComparatorContract(BaseModel):
     contract_version: str
     base_model: BaseModelContract
     comparator_tokenizer_repo_id: str
+    comparator_tokenizer_revision_sha: str | None = None
+    comparator_tokenizer_sha: str | None = None
     decoding: DecodingContract
     languages: list[str]
     benchmarks: list[str]
