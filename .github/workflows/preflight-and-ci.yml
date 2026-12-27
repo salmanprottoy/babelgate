@@ -1,0 +1,57 @@
+name: Preflight and CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preflight-and-ci:
+    name: Preflight and CI (CPU)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install Python 3.12
+        run: uv python install 3.12
+
+      - name: Sync dependencies (frozen)
+        run: uv sync --python 3.12 --frozen
+
+      - name: Assert Python 3.12
+        run: |
+          uv run python --version
+          uv run python -c "import sys; assert sys.version_info[:2] == (3, 12), f'Expected Python 3.12, got {sys.version}'"
+
+      - name: Lint with ruff
+        run: uv run ruff check .
+
+      - name: Type check with mypy
+        run: uv run mypy src
+
+      - name: Run unit tests
+        run: uv run pytest -v
+
+      - name: Run Gate 0 offline smoke check
+        run: uv run python -m babelgate.data.gate0_preflight --offline-smoke --output /tmp/gate0_ci.json
+
+      - name: Run offline tokenizer fertility fixture
+        run: uv run python -m babelgate.data.tokenizer_fertility --offline-fixture
