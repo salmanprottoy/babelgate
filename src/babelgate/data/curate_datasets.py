@@ -14,6 +14,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from babelgate._http import safe_urlopen
 from babelgate.data.decontamination import decontaminate_records, exact_text_hash
 from babelgate.data.gate0_preflight import (
     ChatMessage,
@@ -355,7 +356,7 @@ def _fetch_datasets_server(
             params["where"] = where
         url = f"https://datasets-server.huggingface.co/{endpoint}?{urllib.parse.urlencode(params)}"
         request = urllib.request.Request(url, headers=headers)
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with safe_urlopen(request, timeout=timeout) as response:
             data = json.loads(response.read().decode("utf-8"))
         rows = data.get("rows", [])
         if not rows:
@@ -815,6 +816,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         tokenizer = load_hf_tokenizer_from_json(
             contract.base_model.repo_id,
             contract.base_model.revision_sha,
+            expected_sha256=contract.base_model.tokenizer_json_sha256,
         )
         sft_examples, dpo_pairs, eval_splits, sources = fetch_hub_datasets(
             max_sft_per_language=args.max_sft_per_language,

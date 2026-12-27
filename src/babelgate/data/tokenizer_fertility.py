@@ -18,6 +18,11 @@ from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict
 
+from babelgate._http import (
+    AuthStrippingRedirectHandler as _AuthStrippingRedirectHandler,  # noqa: F401
+)
+from babelgate._http import safe_urlopen
+
 BELEBELE_CONFIGS: dict[str, str] = {
     "en": "eng_Latn",
     "fi": "fin_Latn",
@@ -397,15 +402,28 @@ def _validate_hf_ref(repo_id: str, revision: str) -> None:
         raise ValueError(f"Invalid Hugging Face revision: {revision!r}")
 
 
+def _verify_sha256(payload: bytes, expected_sha256: str, *, source: str) -> str:
+    actual = hashlib.sha256(payload).hexdigest()
+    expected = expected_sha256.strip().lower()
+    if actual != expected:
+        raise ValueError(
+            f"SHA-256 mismatch for {source}: expected {expected}, got {actual}."
+        )
+    return actual
+
+
 def load_hf_tokenizer_from_json(
     repo_id: str,
     revision: str,
     *,
     cache_dir: Path | None = None,
+    expected_sha256: str | None = None,
 ) -> TokenizerLike:
     """Download ``tokenizer.json`` at a pinned revision and load via ``tokenizers``.
 
-    Avoids ``pickle`` and ``trust_remote_code`` entirely. Respects optional ``HF_TOKEN``.
+    Avoids ``pickle`` and ``trust_remote_code`` entirely. Respects optional ``HF_TOKEN``
+    and strips ``Authorization`` on cross-host redirects. When ``expected_sha256`` is
+    provided, both cached and freshly downloaded bytes are verified before loading.
     """
     _validate_hf_ref(repo_id, revision)
     try:
@@ -420,21 +438,28 @@ def load_hf_tokenizer_from_json(
     safe_dir = base_cache / f"{repo_id.replace('/', '__')}__{revision[:12]}"
     local_path = safe_dir / "tokenizer.json"
 
-    if not local_path.exists():
-        safe_dir.mkdir(parents=True, exist_ok=True)
+    if local_path.exists():
+        payload = local_path.read_bytes()
+        if expected_sha256 is not None:
+            digest = _verify_sha256(payload, expected_sha256, source=str(local_path))
+        else:
+            digest = hashlib.sha256(payload).hexdigest()
+    else:
         url = f"https://huggingface.co/{repo_id}/resolve/{revision}/tokenizer.json"
         headers = {"User-Agent": "babelgate/0.1.0"}
         hf_token = os.environ.get("HF_TOKEN", "").strip()
         if hf_token:
             headers["Authorization"] = f"Bearer {hf_token}"
         request = urllib.request.Request(url, headers=headers)
-        with urllib.request.urlopen(request, timeout=60) as response:
-            payload: bytes = response.read()
+        with safe_urlopen(request, timeout=60) as response:
+            payload = response.read()
+        if expected_sha256 is not None:
+            digest = _verify_sha256(payload, expected_sha256, source=url)
+        else:
+            digest = hashlib.sha256(payload).hexdigest()
+        safe_dir.mkdir(parents=True, exist_ok=True)
         local_path.write_bytes(payload)
-    else:
-        payload = local_path.read_bytes()
 
-    digest = hashlib.sha256(payload).hexdigest()
     backend = Tokenizer.from_file(str(local_path))
     return _TokenizersJsonAdapter(
         backend,
@@ -478,7 +503,7 @@ def fetch_belebele_samples(
             )
             url = f"https://datasets-server.huggingface.co/rows?{params}"
             request = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(request, timeout=30) as response:
+            with safe_urlopen(request, timeout=30) as response:
                 data = json.loads(response.read().decode("utf-8"))
             rows = data.get("rows", [])
             if not rows:
@@ -495,14 +520,20 @@ def fetch_belebele_samples(
     return samples_by_language
 
 
-def _parse_model_spec(spec: str) -> tuple[str, str]:
-    if "@" not in spec:
+def _parse_model_spec(spec: str) -> tuple[str, str, str | None]:
+    expected_sha256: str | None = None
+    core = spec
+    if "#" in spec:
+        core, expected_sha256 = spec.split("#", 1)
+        expected_sha256 = expected_sha256.strip() or None
+    if "@" not in core:
         raise ValueError(
-            f"Expected pinned model spec '<repo_id>@<revision_sha>', got {spec!r}"
+            "Expected pinned model spec '<repo_id>@<revision_sha>[#<tokenizer_json_sha256>]', "
+            f"got {spec!r}"
         )
-    repo_id, revision = spec.split("@", 1)
+    repo_id, revision = core.split("@", 1)
     _validate_hf_ref(repo_id, revision)
-    return repo_id, revision
+    return repo_id, revision, expected_sha256
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -567,8 +598,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         specs = [_parse_model_spec(raw) for raw in args.hf_models]
         loaded_tokenizers: list[TokenizerLike] = []
         tokenizer_revisions: dict[str, dict[str, str]] = {}
-        for repo_id, revision in specs:
-            tok = load_hf_tokenizer_from_json(repo_id, revision)
+        for repo_id, revision, expected_sha256 in specs:
+            tok = load_hf_tokenizer_from_json(
+                repo_id,
+                revision,
+                expected_sha256=expected_sha256,
+            )
             loaded_tokenizers.append(tok)
             sha256 = str(getattr(tok, "tokenizer_json_sha256", ""))
             tokenizer_revisions[repo_id] = {

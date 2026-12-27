@@ -165,6 +165,17 @@ def test_run_gate0_preflight_pass_and_failure_modes(
     assert unpinned_report.revisions_pinned is False
     assert any("pinned" in reason.lower() for reason in unpinned_report.blocking_reasons)
 
+    # Strict 40-hex validation rejects short/branch refs and unpinned comparator SHAs.
+    for bad_ref in ("main", "abc123", "a" * 39, "g" * 40):
+        bad_base = contract.model_copy(
+            update={"base_model": contract.base_model.model_copy(update={"revision_sha": bad_ref})}
+        )
+        assert bad_base.has_pinned_revisions() is False
+    bad_comp = contract.model_copy(update={"comparator_tokenizer_revision_sha": "main"})
+    assert bad_comp.has_pinned_revisions() is False
+    bad_comp_tok = contract.model_copy(update={"comparator_tokenizer_sha": "not-a-sha"})
+    assert bad_comp_tok.has_pinned_revisions() is False
+
     # Leaked 13-gram fails Gate 0 with contaminated_rows > 0.
     leaked_13gram = (
         "one two three four five six seven eight nine ten eleven twelve thirteen"

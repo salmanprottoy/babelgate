@@ -3,9 +3,11 @@ base_model:
   repo_id: "Qwen/Qwen3-8B"
   revision_sha: "b968826d9c46dd6066d109eabc6255188de91218"
   tokenizer_sha: "cd71f61a15a522601badb3dc960d800d9cb3766c"
+  tokenizer_json_sha256: "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
 comparator_tokenizer_repo_id: "unsloth/gemma-3-4b-it"
 comparator_tokenizer_revision_sha: "bf46152c47f5dd20b896357cb51abc4c03b8ee8c"
 comparator_tokenizer_sha: "29401f984828a18bb09a6128d437c6766785eb66"
+comparator_tokenizer_json_sha256: "4667f2089529e8e7657cfb6d1c19910ae71ff5f28aa7ab2ff2763330affad795"
 decoding:
   temperature: 0.0
   top_p: 1.0
@@ -15,12 +17,15 @@ languages:
   - "en"
   - "fi"
   - "bn"
+# Verified upstream lm-evaluation-harness tasks only.
 benchmarks:
   - "belebele_eng_Latn"
   - "belebele_fin_Latn"
   - "belebele_ben_Beng"
   - "global_mmlu_full_en"
   - "global_mmlu_full_bn"
+# Deferred until custom lm-eval YAML task definitions are added and verified.
+deferred_benchmarks:
   - "flores_en_fi"
   - "flores_en_bn"
 sequence_budgets:
