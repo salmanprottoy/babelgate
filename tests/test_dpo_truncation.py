@@ -119,26 +119,14 @@ def test_run_gate0_preflight_pass_and_failure_modes(
     disjoint_eval_splits: dict[str, list[str]],
 ) -> None:
     contract = load_comparator_contract(comparator_contract_path)
-    assert contract.has_pinned_revisions() is False
+    assert contract.has_pinned_revisions() is True
+    assert contract.base_model.repo_id == "Qwen/Qwen3-8B"
+    assert contract.comparator_tokenizer_repo_id == "unsloth/gemma-3-4b-it"
+    assert contract.comparator_tokenizer_revision_sha
+    assert contract.comparator_tokenizer_sha
 
-    # Clean fixtures pass when pinned revisions are not yet required (M0 offline).
+    # Clean fixtures pass with pinned revisions required against the repo contract.
     clean_report = run_gate0_preflight(
-        contract=contract,
-        tokenizer=en_centric_tokenizer,
-        sft_examples=sample_sft_examples,
-        dpo_pairs=sample_dpo_pairs,
-        eval_splits=disjoint_eval_splits,
-        require_pinned_revisions=False,
-    )
-    assert clean_report.status == "PASS"
-    assert clean_report.revisions_pinned is False
-    assert clean_report.sft_label_mask_audit.prompt_mask_fraction == 1.0
-    assert clean_report.dpo_preflight.collapsed_pair_fraction == 0.0
-    assert clean_report.decontamination.contaminated_rows == 0
-    assert clean_report.blocking_reasons == []
-
-    # Requiring pinned revisions fails against placeholder <PIN_...> SHAs.
-    unpinned_report = run_gate0_preflight(
         contract=contract,
         tokenizer=en_centric_tokenizer,
         sft_examples=sample_sft_examples,
@@ -146,7 +134,35 @@ def test_run_gate0_preflight_pass_and_failure_modes(
         eval_splits=disjoint_eval_splits,
         require_pinned_revisions=True,
     )
+    assert clean_report.status == "PASS"
+    assert clean_report.revisions_pinned is True
+    assert clean_report.sft_label_mask_audit.prompt_mask_fraction == 1.0
+    assert clean_report.dpo_preflight.collapsed_pair_fraction == 0.0
+    assert clean_report.decontamination.contaminated_rows == 0
+    assert clean_report.blocking_reasons == []
+
+    # Requiring pinned revisions fails against placeholder <PIN_...> SHAs.
+    unpinned_contract = contract.model_copy(
+        update={
+            "base_model": contract.base_model.model_copy(
+                update={
+                    "revision_sha": "<PIN_EXACT_HF_COMMIT_SHA>",
+                    "tokenizer_sha": "<PIN_EXACT_TOKENIZER_SHA>",
+                }
+            )
+        }
+    )
+    assert unpinned_contract.has_pinned_revisions() is False
+    unpinned_report = run_gate0_preflight(
+        contract=unpinned_contract,
+        tokenizer=en_centric_tokenizer,
+        sft_examples=sample_sft_examples,
+        dpo_pairs=sample_dpo_pairs,
+        eval_splits=disjoint_eval_splits,
+        require_pinned_revisions=True,
+    )
     assert unpinned_report.status == "FAIL"
+    assert unpinned_report.revisions_pinned is False
     assert any("pinned" in reason.lower() for reason in unpinned_report.blocking_reasons)
 
     # Leaked 13-gram fails Gate 0 with contaminated_rows > 0.
